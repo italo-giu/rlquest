@@ -10,9 +10,11 @@ import java.nio.charset.StandardCharsets;
 public class TrainingProcessService {
 
     private final ObjectMapper objectMapper;
+    private final TrainingWebSocketHandler webSocketHandler;
 
-    public TrainingProcessService(ObjectMapper objectMapper) {
+    public TrainingProcessService(ObjectMapper objectMapper, TrainingWebSocketHandler webSocketHandler) {
         this.objectMapper = objectMapper;
+        this.webSocketHandler = webSocketHandler;
     }
 
     /**
@@ -80,6 +82,7 @@ public class TrainingProcessService {
             while ((line = reader.readLine()) != null) {
                 TrainingEvent event = objectMapper.readValue(line, TrainingEvent.class); //Convert JSON to TrainingEvent
                 System.out.println("Received training event: " + event);
+                webSocketHandler.broadcast(event);
             }
         } catch (IOException e) {
             throw new RuntimeException("Could not read trainer output", e);
