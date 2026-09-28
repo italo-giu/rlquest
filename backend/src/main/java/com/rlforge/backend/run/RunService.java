@@ -1,5 +1,6 @@
 package com.rlforge.backend.run;
 
+import com.rlforge.backend.training.TrainingProcessService;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -8,10 +9,26 @@ import java.util.concurrent.atomic.AtomicLong;
 public class RunService {
 
     private final AtomicLong nextRunId = new AtomicLong(1);
+    private final TrainingProcessService trainingProcessService;
 
+    public RunService(TrainingProcessService trainingProcessService) {
+        this.trainingProcessService = trainingProcessService;
+    }
+
+    /**
+     * Starts a new reinforcement learning training run.
+     *
+     * <p>A unique run ID is generated and the Python trainer process is started.
+     * The method returns immediately, training resumes in the background</p>
+     *
+     * @param request configuration for the training run
+     * @return information about the newly started run
+     */
     public StartRunResponse startRun(StartRunRequest request) {
 
         long runId = nextRunId.getAndIncrement(); //Atomic so that it increments safely.
+
+        trainingProcessService.startTrainer();
 
         return new StartRunResponse(
                 runId,

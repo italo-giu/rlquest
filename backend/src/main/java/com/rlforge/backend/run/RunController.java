@@ -16,6 +16,13 @@ public class RunController {
         this.runService = runService;
     }
 
+
+    /**
+     * Creates and starts a new reinforcement learning training run.
+     *
+     * @param request validated training configuration supplied by the client
+     * @return the ID and initial status of the created run
+     */
     @PostMapping
     public StartRunResponse startRun(
             @Valid @RequestBody StartRunRequest request
