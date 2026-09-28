@@ -3,9 +3,8 @@ package com.rlforge.backend.training;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class TrainingProcessService {
@@ -23,7 +22,7 @@ public class TrainingProcessService {
      * standard output is read on a background virtual thread so that training
      * metrics can be processed while the application remains responsive.</p>
      */
-    public void startTrainer(){
+    public void startTrainer(TrainerStartCommand command) {
         try {
             ProcessBuilder processBuilder = new ProcessBuilder(
                     "python",
@@ -31,10 +30,36 @@ public class TrainingProcessService {
             );
 
             Process process = processBuilder.start();
-            Thread.startVirtualThread(() -> readTrainerOutput(process)); //The training happens in a separate process on a separate thread.
+
+            sendStartCommand(process, command);
+
+            //The training happens in a separate process on a separate thread.
+            Thread.startVirtualThread(() -> readTrainerOutput(process));
         } catch (IOException e) {
             throw new RuntimeException("Could not start the python trainer", e);
         }
+    }
+
+    /**
+     * Serializes the training configuration as JSON and writes it to
+     * the trainer's standard input.
+     *
+     * @param process the running Python trainer process
+     * @param command the start command with training setup info
+     */
+    private void sendStartCommand(Process process, TrainerStartCommand command) throws IOException {
+        String json = objectMapper.writeValueAsString(command);
+
+        BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(
+                        process.getOutputStream(),
+                        StandardCharsets.UTF_8
+                )
+        );
+
+        writer.write(json);
+        writer.newLine();
+        writer.flush();
     }
 
     /**
@@ -46,15 +71,18 @@ public class TrainingProcessService {
      *
      * @param process the running Python trainer process
      */
-    private void readTrainerOutput(Process process){
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))){
+    private void readTrainerOutput(Process process) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream()))
+        ) {
             String line;
-            while ((line = reader.readLine()) != null){
+
+            while ((line = reader.readLine()) != null) {
                 TrainingEvent event = objectMapper.readValue(line, TrainingEvent.class); //Convert JSON to TrainingEvent
                 System.out.println("Received training event: " + event);
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Could not read trainer output", e);
         }
     }
 }
