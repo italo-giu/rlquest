@@ -10,12 +10,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/runs")
 public class RunController {
 
+    private final RunService runService;
+
+    public RunController(RunService runService) {
+        this.runService = runService;
+    }
+
     @PostMapping
     public StartRunResponse startRun(
             @Valid @RequestBody StartRunRequest request
     ) {
-
-        return new StartRunResponse(1, "RUNNING"); //Fake data for now
-
+        return runService.startRun(request);
     }
 }
