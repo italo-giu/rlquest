@@ -1,5 +1,6 @@
 package com.rlforge.backend.run;
 
+import com.rlforge.backend.training.TrainerStartCommand;
 import com.rlforge.backend.training.TrainingProcessService;
 import org.springframework.stereotype.Service;
 
@@ -28,7 +29,15 @@ public class RunService {
 
         long runId = nextRunId.getAndIncrement(); //Atomic so that it increments safely.
 
-        trainingProcessService.startTrainer();
+        TrainerStartCommand command = new TrainerStartCommand(
+                runId,
+                request.environment(),
+                request.episodes(),
+                request.learningRate(),
+                request.gamma()
+        );
+
+        trainingProcessService.startTrainer(command);
 
         return new StartRunResponse(
                 runId,
