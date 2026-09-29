@@ -1,4 +1,5 @@
 import "./DashboardPage.css";
+import { Link } from "react-router-dom";
 
 function DashboardPage() {
     return (
@@ -122,10 +123,11 @@ function DashboardPage() {
                                 78% success · 2 min ago
                             </strong>
                         </div>
-
-                        <button className="secondary-button">
-                            Open Live Dashboard
-                        </button>
+                        <Link
+                            to="/curricula/jump-fundamentals" className="secondary-button"
+                        >
+                            Open Curriculum
+                        </Link>
 
                     </div>
 
