@@ -17,6 +17,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(trainingWebSocketHandler, "/ws/training");
+        registry.addHandler(trainingWebSocketHandler, "/ws/training")
+                .setAllowedOrigins("http://localhost:5173"); //Allow the frontend to register a websocket connection
     }
 }
