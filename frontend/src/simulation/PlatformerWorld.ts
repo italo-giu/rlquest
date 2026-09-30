@@ -4,6 +4,11 @@ import type { Level } from "./levels/Level";
 
 import type { AgentAction, AgentPosition } from "./Agent";
 
+import {
+    SENSOR_DIRECTIONS,
+    SENSOR_RANGE,
+    type SensorReading
+} from "./Sensors";
 
 const AGENT_HALF_WIDTH = 0.3;
 const AGENT_HALF_HEIGHT = 0.5;
@@ -36,6 +41,8 @@ export class PlatformerWorld {
     private grounded = false;
 
     private previousJumpPressed = false;
+
+    private readonly SENSOR_RANGE = 5;
 
     constructor(
         RAPIER: typeof RAPIER_TYPE,
@@ -188,8 +195,7 @@ export class PlatformerWorld {
     }
 
 
-    getAgentPosition():
-        AgentPosition {
+    getAgentPosition(): AgentPosition {
 
         const position = this.agentBody.translation();
 
@@ -197,6 +203,39 @@ export class PlatformerWorld {
             x: position.x,
             y: position.y
         };
+    }
+
+    getSensorReadings(): SensorReading[] {
+        const position = this.agentBody.translation();
+
+        return SENSOR_DIRECTIONS.map((direction) => {
+            const ray = new this.RAPIER.Ray(
+                {
+                    x: position.x,
+                    y: position.y
+                },
+                direction
+            );
+
+            const hit = this.world.castRay(
+                ray,
+                SENSOR_RANGE,
+                true,
+                undefined,
+                undefined,
+                this.agentCollider
+            );
+
+            const distance =
+                hit === null
+                    ? SENSOR_RANGE
+                    : hit.timeOfImpact;
+
+            return {
+                direction,
+                distance
+            };
+        });
     }
 
     reset(): void {

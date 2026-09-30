@@ -126,27 +126,18 @@ function PlatformerViewer() {
             agentGraphic.y = worldToScreenY(
                 initialPosition.y + AGENT_HEIGHT / 2
             );
-
+            
             newApp.stage.addChild(agentGraphic);
+            
+            const sensorGraphic = new Graphics();
+
+            newApp.stage.addChild(sensorGraphic);
 
             newApp.ticker.add(() => {
                 simulation.step({
-
-                    left:
-                        keys.has("KeyA")
-                            ? 1
-                            : 0,
-
-                    right:
-                        keys.has("KeyD")
-                            ? 1
-                            : 0,
-
-                    jump:
-                        keys.has("KeyW")
-                            ? 1
-                            : 0
-
+                    left: keys.has("KeyA") ? 1 : 0,
+                    right: keys.has("KeyD") ? 1 : 0,
+                    jump: keys.has("Space") ? 1 : 0
                 });
 
                 const position =
@@ -159,6 +150,43 @@ function PlatformerViewer() {
                 agentGraphic.y = worldToScreenY(
                     position.y + AGENT_HEIGHT / 2
                 );
+
+                const readings = simulation.getSensorReadings();
+
+                sensorGraphic.clear();
+
+                const startX =
+                    worldToScreenX(position.x);
+
+                const startY =
+                    worldToScreenY(position.y);
+
+                for (const reading of readings) {
+                    const endWorldX =
+                        position.x +
+                        reading.direction.x *
+                        reading.distance;
+
+                    const endWorldY =
+                        position.y +
+                        reading.direction.y *
+                        reading.distance;
+
+                    const endX =
+                        worldToScreenX(endWorldX);
+
+                    const endY =
+                        worldToScreenY(endWorldY);
+
+                    sensorGraphic
+                        .moveTo(startX, startY)
+                        .lineTo(endX, endY);
+                }
+
+                sensorGraphic.stroke({
+                    color: 0xff5555,
+                    width: 2
+                });
             });
         }
 
