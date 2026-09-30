@@ -1,4 +1,4 @@
-//Corresponds to "public record StartRunRequest(...)"
+//Corresponds to Java "public record StartRunRequest(...)"
 export type StartRunRequest = {
     environment: string;
     episodes: number;
@@ -6,7 +6,7 @@ export type StartRunRequest = {
     gamma: number;
 };
 
-//Corresponds to "public record StartRunResponse(...)"
+//Corresponds to Java "public record StartRunResponse(...)"
 export type StartRunResponse = {
     runId: number;
     status: string;

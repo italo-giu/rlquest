@@ -11,10 +11,12 @@ export type EpisodeMetrics = {
     episodeDuration: number;
 };
 
+
 export type EpisodeMetricsPoint =
     EpisodeMetrics & {
         episode: number;
     };
+
 
 export type TrainingEvent = {
     type: string;

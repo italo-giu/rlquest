@@ -18,7 +18,7 @@ function ProjectsPage() {
                     className="project-card"
                 >
                     <h3>Drone 3D</h3>
-                    <p>TD3 · Continuous control</p>
+                    <p>TD3 Continuous control</p>
                     <p>3 environments</p>
                 </Link>
 
@@ -27,7 +27,7 @@ function ProjectsPage() {
                     className="project-card"
                 >
                     <h3>Moon Lander 2D</h3>
-                    <p>TD3 · Continuous control</p>
+                    <p>TD3 Continuous control</p>
                     <p>1 environment</p>
                 </Link>
 
