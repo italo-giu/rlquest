@@ -1,0 +1,188 @@
+import type RAPIER_TYPE from "@dimforge/rapier2d";
+
+import type { Level } from "./levels/Level";
+
+import type { AgentAction, AgentPosition } from "./Agent";
+
+
+const AGENT_HALF_WIDTH = 0.3;
+const AGENT_HALF_HEIGHT = 0.5;
+
+const MOVE_SPEED = 5;
+const GRAVITY = -18;
+
+const FIXED_DT = 1 / 60;
+
+
+export class PlatformerWorld {
+
+    private RAPIER: typeof RAPIER_TYPE;
+
+    private world: RAPIER_TYPE.World;
+
+    private level: Level;
+
+    private agentBody: RAPIER_TYPE.RigidBody;
+
+    private agentCollider: RAPIER_TYPE.Collider;
+
+    private characterController: RAPIER_TYPE.KinematicCharacterController;
+
+    private velocityY = 0;
+
+    constructor(
+        RAPIER: typeof RAPIER_TYPE,
+        level: Level
+    ) {
+
+        this.RAPIER = RAPIER;
+        this.level = level;
+
+        //Create the physics world.
+        this.world =
+            new RAPIER.World({
+                x: 0,
+                y: -9.81
+            });
+
+
+        
+        //Create physical colliders for platforms
+        for (
+            const platform
+            of level.platforms
+        ) {
+
+            const colliderDescription =
+                RAPIER.ColliderDesc
+                    .cuboid(
+                        platform.width / 2,
+                        platform.height / 2
+                    )
+                    .setTranslation(
+                        platform.x,
+                        platform.y
+                    );
+
+
+            this.world.createCollider(
+                colliderDescription
+            );
+        }
+
+
+        
+        //Create the agent's kinematic body.
+        const bodyDescription =
+            RAPIER.RigidBodyDesc
+                .kinematicPositionBased()
+                .setTranslation(
+                    level.spawn.x,
+                    level.spawn.y
+                );
+
+
+        this.agentBody = this.world.createRigidBody(bodyDescription);
+
+        //Give the body a physical shape.
+        const colliderDescription = RAPIER.ColliderDesc.cuboid(
+            AGENT_HALF_WIDTH,
+            AGENT_HALF_HEIGHT
+        );
+
+
+        this.agentCollider =this.world.createCollider(
+            colliderDescription,
+            this.agentBody
+        );
+
+
+        //character controller 
+        this.characterController =
+            this.world
+                .createCharacterController(
+                    0.01
+                );
+    }
+
+
+    step(action: AgentAction): void {
+
+        /*
+         * Convert left/right outputs into
+         * one horizontal direction.
+         *
+         * right=1, left=0 → +1
+         * right=0, left=1 → -1
+         * right=1, left=1 → 0
+         */
+        const horizontalInput =
+            action.right -
+            action.left;
+
+
+        const velocityX =
+            horizontalInput *
+            MOVE_SPEED;
+
+        //gravitiy
+        this.velocityY +=
+            GRAVITY *
+            FIXED_DT;
+
+        //desired velocity this frame=
+        const desiredMovement = {
+            x:
+                velocityX *
+                FIXED_DT,
+
+            y:
+                this.velocityY *
+                FIXED_DT
+        };
+
+        //calculate movement with physics and collision
+        this.characterController.computeColliderMovement(
+            this.agentCollider,
+            desiredMovement
+        );
+
+
+        const correctedMovement = this.characterController.computedMovement();
+
+        //Is the character on the ground
+        const grounded = this.characterController.computedGrounded();
+
+
+        if (
+            grounded &&
+            this.velocityY < 0
+        ) {
+            this.velocityY = 0;
+        }
+
+
+        const currentPosition = this.agentBody.translation();
+
+        //Move to the calculated new position
+        this.agentBody.setNextKinematicTranslation({
+            x: currentPosition.x + correctedMovement.x,
+            y: currentPosition.y + correctedMovement.y
+        });
+
+        //Physics step
+        this.world.step();
+    }
+
+
+    getAgentPosition():
+        AgentPosition {
+
+        const position = this.agentBody.translation();
+
+        return {
+            x: position.x,
+            y: position.y
+        };
+    }
+}
