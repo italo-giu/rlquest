@@ -12,7 +12,7 @@ import { connectTrainingSocket } from "../services/trainingSocket";
 import type { EpisodeMetricsPoint, TrainingEvent } from "../types/Training";
 
 import "./TrainingDashboardPage.css";
-
+import PlatformerViewer from "../components/training/PlatformerViewer";
 
 function TrainingDashboardPage() {
 
@@ -211,10 +211,7 @@ function TrainingDashboardPage() {
 
             <div className="training-main-grid">
 
-                <AgentPreview
-                    episode={latestEvent ? latestEvent.episode : 0}
-                />
-
+                <PlatformerViewer />
 
                 <section className="training-feed">
 

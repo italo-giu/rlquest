@@ -13,6 +13,22 @@
     margin-bottom: 28px;
 }
 
+.platformer-viewer {
+    width: 100%;
+    height: 400px;
+
+    overflow: hidden;
+
+    border-radius: 12px;
+}
+
+.platformer-viewer canvas {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+}
+
 .training-header h1 {
     margin: 4px 0;
     font-size: 32px;
