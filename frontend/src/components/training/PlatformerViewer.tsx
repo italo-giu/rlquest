@@ -131,9 +131,22 @@ function PlatformerViewer() {
 
             newApp.ticker.add(() => {
                 simulation.step({
-                    left: 0,
-                    right: 0.1,
-                    jump: 0
+
+                    left:
+                        keys.has("KeyA")
+                            ? 1
+                            : 0,
+
+                    right:
+                        keys.has("KeyD")
+                            ? 1
+                            : 0,
+
+                    jump:
+                        keys.has("KeyW")
+                            ? 1
+                            : 0
+
                 });
 
                 const position =
@@ -156,6 +169,40 @@ function PlatformerViewer() {
             );
         });
 
+
+        function handleKeyDown(
+            event: KeyboardEvent
+        ) {
+
+            keys.add(
+                event.code
+            );
+
+        }
+
+
+        function handleKeyUp(
+            event: KeyboardEvent
+        ) {
+
+            keys.delete(
+                event.code
+            );
+
+        }
+
+        const keys = new Set<string>();
+
+        window.addEventListener(
+            "keydown",
+            handleKeyDown
+        );
+
+        window.addEventListener(
+            "keyup",
+            handleKeyUp
+        );
+
         /*
          * Cleanup when the React component disappears.
          */
@@ -170,6 +217,16 @@ function PlatformerViewer() {
 
                 app = null;
             }
+
+            window.removeEventListener(
+                "keydown",
+                handleKeyDown
+            );
+
+            window.removeEventListener(
+                "keyup",
+                handleKeyUp
+            );
         };
     }, []);
 
@@ -188,5 +245,7 @@ function worldToScreenX(x: number): number {
 function worldToScreenY(y: number): number {
     return VIEW_HEIGHT - y * PIXELS_PER_UNIT;
 }
+
+
 
 export default PlatformerViewer;

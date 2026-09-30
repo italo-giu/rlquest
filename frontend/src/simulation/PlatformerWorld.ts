@@ -1,4 +1,4 @@
-import type RAPIER_TYPE from "@dimforge/rapier2d";
+import type RAPIER_TYPE from "@dimforge/rapier2d-compat";
 
 import type { Level } from "./levels/Level";
 
@@ -9,7 +9,10 @@ const AGENT_HALF_WIDTH = 0.3;
 const AGENT_HALF_HEIGHT = 0.5;
 
 const MOVE_SPEED = 5;
-const GRAVITY = -18;
+const JUMP_SPEED = 7;
+const FALL_RESET_Y = -5;
+
+const GRAVITY = -9.8;
 
 const FIXED_DT = 1 / 60;
 
@@ -29,6 +32,10 @@ export class PlatformerWorld {
     private characterController: RAPIER_TYPE.KinematicCharacterController;
 
     private velocityY = 0;
+
+    private grounded = false;
+
+    private previousJumpPressed = false;
 
     constructor(
         RAPIER: typeof RAPIER_TYPE,
@@ -116,19 +123,23 @@ export class PlatformerWorld {
          * right=0, left=1 → -1
          * right=1, left=1 → 0
          */
-        const horizontalInput =
-            action.right -
-            action.left;
+        const horizontalInput = action.right - action.left;
 
+        const jumpPressed = action.jump > 0.5;
 
-        const velocityX =
-            horizontalInput *
-            MOVE_SPEED;
+        const newJumpPress = jumpPressed && !this.previousJumpPressed;
+        
+        if (newJumpPress && this.grounded) {
+            this.velocityY = JUMP_SPEED;
+        }
+
+        this.previousJumpPressed = jumpPressed;
+
+        const velocityX = horizontalInput * MOVE_SPEED;
 
         //gravitiy
-        this.velocityY +=
-            GRAVITY *
-            FIXED_DT;
+        this.velocityY += GRAVITY * FIXED_DT;
+
 
         //desired velocity this frame=
         const desiredMovement = {
@@ -151,13 +162,9 @@ export class PlatformerWorld {
         const correctedMovement = this.characterController.computedMovement();
 
         //Is the character on the ground
-        const grounded = this.characterController.computedGrounded();
+        this.grounded = this.characterController.computedGrounded();
 
-
-        if (
-            grounded &&
-            this.velocityY < 0
-        ) {
+        if (this.grounded && this.velocityY < 0) {
             this.velocityY = 0;
         }
 
@@ -169,6 +176,12 @@ export class PlatformerWorld {
             x: currentPosition.x + correctedMovement.x,
             y: currentPosition.y + correctedMovement.y
         });
+
+        const position = this.agentBody.translation();
+
+        if (position.y < FALL_RESET_Y) {
+            this.reset();
+        }
 
         //Physics step
         this.world.step();
@@ -184,5 +197,33 @@ export class PlatformerWorld {
             x: position.x,
             y: position.y
         };
+    }
+
+    reset(): void {
+
+        this.agentBody
+            .setTranslation(
+                {
+                    x: this.level.spawn.x,
+                    y: this.level.spawn.y
+                },
+                true
+            );
+
+
+        this.agentBody
+            .setNextKinematicTranslation(
+                {
+                    x: this.level.spawn.x,
+                    y: this.level.spawn.y
+                }
+            );
+
+
+        this.velocityY = 0;
+
+        this.grounded = false;
+
+        this.previousJumpPressed = false;
     }
 }
