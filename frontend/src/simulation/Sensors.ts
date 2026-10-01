@@ -8,30 +8,22 @@ export type SensorReading = {
     distance: number;
 };
 
-export const SENSOR_RANGE = 5;
+export const SENSOR_RANGE = 10;
+export const SENSOR_COUNT = 32;
 
-function normalize(
-    x: number,
-    y: number
-): SensorDirection {
-    const length = Math.sqrt(x * x + y * y);
+function createSensorDirections(): SensorDirection[] {
+    const directions: SensorDirection[] = [];
 
-    return {
-        x: x / length,
-        y: y / length
-    };
+    for (let i = 0; i < SENSOR_COUNT; i++) {
+        const angle = (i / SENSOR_COUNT) * Math.PI * 2;
+
+        directions.push({
+            x: Math.cos(angle),
+            y: Math.sin(angle)
+        });
+    }
+
+    return directions;
 }
 
-export const SENSOR_DIRECTIONS: SensorDirection[] = [
-    normalize(1, 0),
-    normalize(-1, 0),
-
-    normalize(0, 1),
-    normalize(0, -1),
-
-    normalize(1, 1),
-    normalize(-1, 1),
-
-    normalize(1, -1),
-    normalize(-1, -1)
-];
+export const SENSOR_DIRECTIONS = createSensorDirections();

@@ -4,6 +4,7 @@ import { Application, Graphics } from "pixi.js";
 import { getRapier } from "../../simulation/rapier";
 import { FIRST_GAP } from "../../simulation/levels/FirstGap";
 import { PlatformerWorld } from "../../simulation/PlatformerWorld";
+import { flattenObservation } from "../../simulation/Observation";
 
 const VIEW_WIDTH = 900;
 const VIEW_HEIGHT = 400;
@@ -132,16 +133,17 @@ function PlatformerViewer() {
             const sensorGraphic = new Graphics();
 
             newApp.stage.addChild(sensorGraphic);
+            
+            let frame = 0;
 
             newApp.ticker.add(() => {
                 simulation.step({
                     left: keys.has("KeyA") ? 1 : 0,
                     right: keys.has("KeyD") ? 1 : 0,
-                    jump: keys.has("Space") ? 1 : 0
+                    jump: keys.has("KeyW") ? 1 : 0
                 });
 
-                const position =
-                    simulation.getAgentPosition();
+                const position = simulation.getAgentPosition();
 
                 agentGraphic.x = worldToScreenX(
                     position.x - AGENT_WIDTH / 2
@@ -152,14 +154,29 @@ function PlatformerViewer() {
                 );
 
                 const readings = simulation.getSensorReadings();
+                
+                if (frame % 60 === 0) {
+                    const observation = simulation.getObservation();
+
+                    const input = flattenObservation(observation);
+
+                    console.log(
+                        "Observation length:",
+                        input.length
+                    );
+
+                    console.log(
+                        input
+                    );
+                }
+
+                frame++; 
 
                 sensorGraphic.clear();
 
-                const startX =
-                    worldToScreenX(position.x);
+                const startX = worldToScreenX(position.x);
 
-                const startY =
-                    worldToScreenY(position.y);
+                const startY = worldToScreenY(position.y);
 
                 for (const reading of readings) {
                     const endWorldX =
