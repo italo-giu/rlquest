@@ -4,6 +4,13 @@ import type { Level } from "./levels/Level";
 
 import type { AgentAction, AgentPosition } from "./Agent";
 
+import type { Observation } from "./Observation";
+
+import {
+    SENSOR_DIRECTIONS,
+    SENSOR_RANGE,
+    type SensorReading
+} from "./Sensors";
 
 const AGENT_HALF_WIDTH = 0.3;
 const AGENT_HALF_HEIGHT = 0.5;
@@ -13,7 +20,7 @@ const JUMP_SPEED = 7;
 const FALL_RESET_Y = -5;
 
 const GRAVITY = -9.8;
-
+const MAX_VERTICAL_SPEED = 10;
 const FIXED_DT = 1 / 60;
 
 
@@ -32,6 +39,8 @@ export class PlatformerWorld {
     private characterController: RAPIER_TYPE.KinematicCharacterController;
 
     private velocityY = 0;
+
+    private velocityX = 0;
 
     private grounded = false;
 
@@ -135,7 +144,7 @@ export class PlatformerWorld {
 
         this.previousJumpPressed = jumpPressed;
 
-        const velocityX = horizontalInput * MOVE_SPEED;
+        this.velocityX = horizontalInput * MOVE_SPEED;;
 
         //gravitiy
         this.velocityY += GRAVITY * FIXED_DT;
@@ -144,7 +153,7 @@ export class PlatformerWorld {
         //desired velocity this frame=
         const desiredMovement = {
             x:
-                velocityX *
+                this.velocityX *
                 FIXED_DT,
 
             y:
@@ -188,8 +197,7 @@ export class PlatformerWorld {
     }
 
 
-    getAgentPosition():
-        AgentPosition {
+    getAgentPosition(): AgentPosition {
 
         const position = this.agentBody.translation();
 
@@ -197,6 +205,39 @@ export class PlatformerWorld {
             x: position.x,
             y: position.y
         };
+    }
+
+    getSensorReadings(): SensorReading[] {
+        const position = this.agentBody.translation();
+
+        return SENSOR_DIRECTIONS.map((direction) => {
+            const ray = new this.RAPIER.Ray(
+                {
+                    x: position.x,
+                    y: position.y
+                },
+                direction
+            );
+
+            const hit = this.world.castRay(
+                ray,
+                SENSOR_RANGE,
+                true,
+                undefined,
+                undefined,
+                this.agentCollider
+            );
+
+            const distance =
+                hit === null
+                    ? SENSOR_RANGE
+                    : hit.timeOfImpact;
+
+            return {
+                direction,
+                distance
+            };
+        });
     }
 
     reset(): void {
@@ -225,5 +266,56 @@ export class PlatformerWorld {
         this.grounded = false;
 
         this.previousJumpPressed = false;
+    }
+
+    getObservation(): Observation {
+        const position = this.agentBody.translation();
+        const readings = this.getSensorReadings();
+
+        const rays = readings.map(
+            (reading) =>
+                reading.distance / SENSOR_RANGE
+        );
+
+        const normalizedVelocityX =
+            this.velocityX / MOVE_SPEED;
+
+        const normalizedVelocityY =
+            Math.max(
+                -1,
+                Math.min(
+                    1,
+                    this.velocityY / MAX_VERTICAL_SPEED
+                )
+            );
+
+        const normalizedGoalX =
+            Math.max(
+                -1,
+                Math.min(
+                    1,
+                    (this.level.goal.x - position.x) /
+                    this.level.width
+                )
+            );
+
+        const normalizedGoalY =
+            Math.max(
+                -1,
+                Math.min(
+                    1,
+                    (this.level.goal.y - position.y) /
+                    this.level.height
+                )
+            );
+
+        return {
+            rays,
+            velocityX: normalizedVelocityX,
+            velocityY: normalizedVelocityY,
+            grounded: this.grounded,
+            goalX: normalizedGoalX,
+            goalY: normalizedGoalY
+        };
     }
 }
