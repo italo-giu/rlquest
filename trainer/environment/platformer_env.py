@@ -189,6 +189,15 @@ class PlatformerEnv(gym.Env):
             )
         )
 
+    def _get_goal_distance(self) -> float:
+        goal_dx = self.level.goal.x - self.agent_body.position.x
+        goal_dy = self.level.goal.y - self.agent_body.position.y
+
+        return math.sqrt(
+            goal_dx * goal_dx +
+            goal_dy * goal_dy
+        )
+
     def _get_observation(self) -> np.ndarray:
         ray_distances = self.get_sensor_distances()
 
@@ -272,7 +281,8 @@ class PlatformerEnv(gym.Env):
         observation = self._get_observation()
 
         info = {
-            "progress": 0.0
+            "progress": 0.0,
+            "goal_distance": self._get_goal_distance()  
         }
 
         return observation, info
@@ -332,13 +342,7 @@ class PlatformerEnv(gym.Env):
         x = self.agent_body.position.x
         y = self.agent_body.position.y
 
-        goal_dx = self.level.goal.x - x
-        goal_dy = self.level.goal.y - y
-
-        goal_distance = math.sqrt(
-            goal_dx * goal_dx +
-            goal_dy * goal_dy
-        )
+        goal_distance = self._get_goal_distance()
 
         reached_goal = (
             goal_distance <
@@ -393,6 +397,7 @@ class PlatformerEnv(gym.Env):
             "success": reached_goal,
             "end_reason": end_reason,
             "progress": progress,
+            "goal_distance": goal_distance,
             "agent_x": x,
             "agent_y": y,
 

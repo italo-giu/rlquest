@@ -6,9 +6,6 @@ import type { LevelView, SimulationFrame } from "../../types/Simulation";
 const VIEW_WIDTH = 900;
 const VIEW_HEIGHT = 400;
 
-const AGENT_WIDTH = 0.6;
-const AGENT_HEIGHT = 1;
-
 const PIXELS_PER_UNIT = 35;
 
 type PlatformerViewerProps = {
@@ -68,8 +65,8 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
                 .rect(
                     0,
                     0,
-                    AGENT_WIDTH * PIXELS_PER_UNIT,
-                    AGENT_HEIGHT * PIXELS_PER_UNIT
+                    level.agent.width * PIXELS_PER_UNIT,
+                    level.agent.height * PIXELS_PER_UNIT
                 )
                 .fill(0xffffff);
 
@@ -90,11 +87,11 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
                 agentGraphic.visible = true;
 
                 agentGraphic.x = worldToScreenX(
-                    currentFrame.agentX - AGENT_WIDTH / 2
+                    currentFrame.agentX - level.agent.width / 2
                 );
 
                 agentGraphic.y = worldToScreenY(
-                    currentFrame.agentY + AGENT_HEIGHT / 2
+                    currentFrame.agentY + level.agent.height / 2
                 );
 
                 drawSensors(sensorGraphic, currentFrame);

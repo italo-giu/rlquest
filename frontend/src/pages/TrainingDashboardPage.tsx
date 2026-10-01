@@ -33,7 +33,7 @@ function TrainingDashboardPage() {
     const [selectedMetrics, setSelectedMetrics] = useState<MetricKey[]>([
         "rollingSuccessRate",
         "reward",
-        "staminaUsed"
+        "maxProgress"
     ]);
 
     const [feed, setFeed] = useState<TrainingEvent[]>([]);

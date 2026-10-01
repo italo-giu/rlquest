@@ -3,7 +3,7 @@ import sys
 
 from environment.platformer_env import AGENT_HEIGHT, AGENT_WIDTH
 from environment.sensors import SENSOR_DIRECTIONS, SENSOR_RANGE
-
+from datetime import datetime, timezone
 
 def emit(message: dict) -> None:
     print(
@@ -11,14 +11,12 @@ def emit(message: dict) -> None:
         flush=True
     )
 
-
 def log(message: str) -> None:
     print(
         message,
         file=sys.stderr,
         flush=True
     )
-
 
 def level_message(run_id: int, level) -> dict:
     return {
@@ -56,7 +54,6 @@ def level_message(run_id: int, level) -> dict:
             ]
         }
     }
-
 
 def simulation_frame_message(
     run_id: int,
@@ -100,3 +97,57 @@ def simulation_frame_message(
             "sensors": sensors
         }
     }
+
+def episode_completed_message(
+    run_id: int,
+    episode: int,
+    stage_index: int,
+    total_stages: int,
+    stage_name: str,
+    elapsed_seconds: int,
+    total_reward: float,
+    success: bool,
+    cumulative_successes: int,
+    rolling_success_rate: float,
+    max_progress: float,
+    min_goal_distance: float,
+    episode_duration: float,
+    end_reason: str | None
+) -> dict:
+
+    return {
+        "type": "EPISODE_COMPLETED",
+        "runId": run_id,
+        "episode": episode,
+
+        "stageIndex": stage_index,
+        "totalStages": total_stages,
+        "stageName": stage_name,
+
+        "elapsedSeconds": elapsed_seconds,
+
+        "metrics": {
+            "reward": total_reward,
+            "success": success,
+            "cumulativeSuccesses": cumulative_successes,
+            "rollingSuccessRate": rolling_success_rate,
+
+            # Temporary compatibility field.
+            # There is no stamina mechanic in the current environment.
+            "staminaUsed": 0.0,
+
+            "maxProgress": max_progress,
+            "minGoalDistance": min_goal_distance,
+            "episodeDuration": episode_duration
+        },
+
+        "message": (
+            f"Episode {episode} finished: "
+            f"{end_reason or 'unknown'}"
+        ),
+
+        "timestamp": datetime.now(
+            timezone.utc
+        ).isoformat()
+    }
+
