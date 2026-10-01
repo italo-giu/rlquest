@@ -25,9 +25,7 @@ public class TrainingWebSocketHandler extends TextWebSocketHandler {
      * @param session the session to register
      */
     @Override
-    public void afterConnectionEstablished(
-        WebSocketSession session
-    ){
+    public void afterConnectionEstablished(WebSocketSession session){
         sessions.add(session);
     }
 
@@ -36,10 +34,7 @@ public class TrainingWebSocketHandler extends TextWebSocketHandler {
      * @param session the session that closed the connection
      */
     @Override
-    public void afterConnectionClosed(
-            WebSocketSession session,
-            org.springframework.web.socket.CloseStatus status
-    ) {
+    public void afterConnectionClosed(WebSocketSession session, org.springframework.web.socket.CloseStatus status) {
         sessions.remove(session);
     }
 
@@ -49,20 +44,34 @@ public class TrainingWebSocketHandler extends TextWebSocketHandler {
      * @param event training event received from Python
      */
     public void broadcast(TrainingEvent event){
-        try{
-            String json = objectMapper.writeValueAsString(event);
+        String json = objectMapper.writeValueAsString(event);
+        broadcastJson(json);
+    }
 
-            for (WebSocketSession session : sessions){
-                if (session.isOpen()){
-                    session.sendMessage(new TextMessage(json));
-                }
+
+    /**
+     * Broadcasts JSON that has already been serialized.
+     *
+     * Python sends JSON strings
+     */
+    public void broadcastJson(String json) {
+        TextMessage message = new TextMessage(json);
+
+        for (WebSocketSession session : sessions) {
+            if (!session.isOpen()) {
+                continue;
             }
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Could not send training event",
-                    e
-            );
+
+            try {
+                session.sendMessage(message);
+            } catch (IOException e) {
+                throw new RuntimeException(
+                        "Could not send WebSocket message",
+                        e
+                );
+            }
         }
     }
+
 
 }

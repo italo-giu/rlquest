@@ -32,17 +32,16 @@ public class RunService {
 
         long runId = nextRunId.getAndIncrement(); //Atomic so that it increments safely.
 
-//        TrainerStartCommand command = new TrainerStartCommand(
-//                runId,
-//                request.environment(),
-//                request.episodes(),
-//                request.learningRate(),
-//                request.gamma()
-//        );
-//
-//        trainingProcessService.startTrainer(command);
+        TrainerStartCommand command = new TrainerStartCommand(
+                runId,
+                request.environment(),
+                request.episodes(),
+                request.learningRate(),
+                request.gamma()
+        );
 
-        mockTrainingService.startTraining(runId, request.episodes()); //fake run, for testing frontend
+        trainingProcessService.startTrainer(command);
+
         return new StartRunResponse(
                 runId,
                 RunStatus.RUNNING

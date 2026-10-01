@@ -1,19 +1,20 @@
 package com.rlforge.backend.run;
 
+import com.rlforge.backend.training.RunLiveState;
+import com.rlforge.backend.training.TrainingLiveStateService;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/runs")
 public class RunController {
 
     private final RunService runService;
+    private final TrainingLiveStateService trainingLiveStateService;
 
-    public RunController(RunService runService) {
+    public RunController(RunService runService, TrainingLiveStateService trainingLiveStateService) {
         this.runService = runService;
+        this.trainingLiveStateService = trainingLiveStateService;
     }
 
 
@@ -29,4 +30,12 @@ public class RunController {
     ) {
         return runService.startRun(request);
     }
+
+    @GetMapping("/{runId}/live-state")
+    public RunLiveState getLiveState(
+            @PathVariable long runId
+    ) {
+        return trainingLiveStateService.get(runId);
+    }
+
 }
