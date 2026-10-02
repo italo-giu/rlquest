@@ -1,9 +1,12 @@
 import type {
     RewardConfiguration,
-    Td3TrainingConfiguration,
-    VisualizationConfiguration
+    Td3TrainingConfiguration
 } from "./Run";
 
+export type StageMonitoringConfiguration = {
+    evaluationIntervalEpisodes: number;
+    framesPerSecond: number;
+};
 
 export type StageCompletionConfiguration = {
     successRateThreshold: number;
@@ -11,27 +14,29 @@ export type StageCompletionConfiguration = {
     maxTrainingEpisodes: number;
 };
 
-
 export type EnvironmentTrainingModule = {
     id: number;
     position: number;
+
+    name: string;
+
     environment: string;
+    environmentKey: string;
+    environmentVersion: number;
+
     rewards: RewardConfiguration;
     training: Td3TrainingConfiguration;
-    monitoring: VisualizationConfiguration;
+    monitoring: StageMonitoringConfiguration;
     completion: StageCompletionConfiguration;
-};
 
-
-export type CurriculumDefinition = {
-    id: number;
-    name: string;
-    modelId: number | null;
-    modules: EnvironmentTrainingModule[];
     createdAt: string;
     updatedAt: string;
 };
 
+export type NewEnvironmentTrainingModule = Omit<
+    EnvironmentTrainingModule,
+    "id" | "position" | "createdAt" | "updatedAt"
+>;
 
 export type CurriculumSummary = {
     id: number;
@@ -42,9 +47,10 @@ export type CurriculumSummary = {
     updatedAt: string;
 };
 
+export type CurriculumDefinition = CurriculumSummary & {
+    modules: EnvironmentTrainingModule[];
+};
 
 export type CreateCurriculumRequest = {
     name: string;
 };
-
-

@@ -1,17 +1,22 @@
 import type {
     RewardConfiguration,
-    Td3TrainingConfiguration,
-    VisualizationConfiguration
+    Td3TrainingConfiguration
 } from "../types/Run";
 
 import type {
-    StageCompletionConfiguration
+    StageCompletionConfiguration,
+    StageMonitoringConfiguration
 } from "../types/Curriculum";
 
+export const DEFAULT_REWARD_CONFIGURATION: RewardConfiguration = {
+    progress: 2.0,
+    goal: 10.0,
+    fall: -2.0,
+    timeout: -2.0,
+    step: -0.0005
+};
 
-export const DEFAULT_TD3_TRAINING:
-    Td3TrainingConfiguration = {
-
+export const DEFAULT_TD3_TRAINING: Td3TrainingConfiguration = {
     actorLearningRate: 0.0003,
     criticLearningRate: 0.0003,
 
@@ -23,39 +28,19 @@ export const DEFAULT_TD3_TRAINING:
     learningStarts: 2000,
 
     explorationNoise: 0.1,
-
     policyNoise: 0.2,
     noiseClip: 0.5,
 
     policyDelay: 2
 };
 
-
-export const DEFAULT_REWARD_CONFIGURATION:
-    RewardConfiguration = {
-
-    progress: 2.0,
-    goal: 10.0,
-    fall: -2.0,
-    timeout: -2.0,
-    step: -0.0005
-};
-
-
-export const DEFAULT_MONITORING_CONFIGURATION:
-    VisualizationConfiguration = {
-
+export const DEFAULT_MONITORING_CONFIGURATION: StageMonitoringConfiguration = {
     evaluationIntervalEpisodes: 50,
     framesPerSecond: 60
 };
 
-
-export const DEFAULT_COMPLETION_CONFIGURATION:
-    StageCompletionConfiguration = {
-
+export const DEFAULT_COMPLETION_CONFIGURATION: StageCompletionConfiguration = {
     successRateThreshold: 0.9,
-
     evaluationEpisodes: 20,
-
     maxTrainingEpisodes: 500
 };

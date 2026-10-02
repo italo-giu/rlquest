@@ -99,4 +99,9 @@ public class CurriculumEntity {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    public void markUpdated() {
+        this.updatedAt = Instant.now();
+    }
+
 }

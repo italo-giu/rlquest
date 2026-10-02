@@ -1,5 +1,5 @@
 import type {
-    EnvironmentTrainingModule
+    NewEnvironmentTrainingModule
 } from "../types/Curriculum";
 
 import {
@@ -9,30 +9,35 @@ import {
     DEFAULT_TD3_TRAINING
 } from "./trainingDefaults";
 
+export type AvailableEnvironment = "First Gap";
 
 export function createTrainingModule(
-    environment: string
-): EnvironmentTrainingModule {
+    environment: AvailableEnvironment
+): NewEnvironmentTrainingModule {
+    switch (environment) {
+        case "First Gap":
+            return {
+                name: "First Gap",
 
-    return {
-        id: crypto.randomUUID(),
+                environment: "First Gap",
+                environmentKey: "first-gap",
+                environmentVersion: 1,
 
-        environment,
+                rewards: {
+                    ...DEFAULT_REWARD_CONFIGURATION
+                },
 
-        rewards: {
-            ...DEFAULT_REWARD_CONFIGURATION
-        },
+                training: {
+                    ...DEFAULT_TD3_TRAINING
+                },
 
-        training: {
-            ...DEFAULT_TD3_TRAINING
-        },
+                monitoring: {
+                    ...DEFAULT_MONITORING_CONFIGURATION
+                },
 
-        monitoring: {
-            ...DEFAULT_MONITORING_CONFIGURATION
-        },
-
-        completion: {
-            ...DEFAULT_COMPLETION_CONFIGURATION
-        }
-    };
+                completion: {
+                    ...DEFAULT_COMPLETION_CONFIGURATION
+                }
+            };
+    }
 }

@@ -689,4 +689,45 @@
     .start-training-button {
         width: 100%;
     }
+    
+    .training-stage-editor-wrapper {
+        display: flex;
+        flex-direction: column;
+
+        gap: 10px;
+    }
+
+    .training-stage-save-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+
+        gap: 14px;
+
+        padding: 0 4px 8px;
+    }
+
+    .stage-save-state {
+        color: #66717f;
+
+        font-size: 12px;
+    }
+
+    .stage-save-state.dirty {
+        color: #c8d673;
+    }
+
+    .curriculum-builder-error {
+        margin-bottom: 18px;
+        padding: 11px 13px;
+
+        color: #ff9d9d;
+        background: rgba(255, 100, 100, 0.05);
+
+        border: 1px solid #513435;
+        border-radius: 8px;
+
+        font-size: 12px;
+    }
+
 }

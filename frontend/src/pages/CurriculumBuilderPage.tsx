@@ -7,226 +7,295 @@ import {
     useParams
 } from "react-router-dom";
 
+import EnvironmentTrainingModuleEditor
+    from "../components/curriculum/EnvironmentTrainingModuleEditor";
+
 import {
-    getCurriculum
+    createCurriculumStage,
+    deleteCurriculumStage,
+    getCurriculum,
+    getCurriculumStages,
+    updateCurriculumStage
 } from "../services/curricula";
 
+import {
+    createTrainingModule
+} from "../training/createTrainingModule";
+
 import type {
-    CurriculumSummary
+    CurriculumSummary,
+    EnvironmentTrainingModule
 } from "../types/Curriculum";
 
 import "./CurriculumBuilderPage.css";
 
-
 function CurriculumBuilderPage() {
+    const { curriculumId } = useParams();
 
-    const { curriculumId } =
-        useParams();
+    const [curriculum, setCurriculum] =
+        useState<CurriculumSummary | null>(null);
 
+    const [modules, setModules] =
+        useState<EnvironmentTrainingModule[]>([]);
 
-    const [
-        curriculum,
-        setCurriculum
-    ] = useState<CurriculumSummary | null>(
-        null
-    );
+    const [dirtyStageIds, setDirtyStageIds] =
+        useState<Set<number>>(new Set());
 
+    const [savingStageIds, setSavingStageIds] =
+        useState<Set<number>>(new Set());
 
-    const [
-        loading,
-        setLoading
-    ] = useState(true);
+    const [addingStage, setAddingStage] =
+        useState(false);
 
+    const [loading, setLoading] =
+        useState(true);
 
-    const [
-        notFound,
-        setNotFound
-    ] = useState(false);
+    const [error, setError] =
+        useState<string | null>(null);
 
-
-    const [
-        error,
-        setError
-    ] = useState<string | null>(
-        null
-    );
-
+    const parsedCurriculumId =
+        Number(curriculumId);
 
     useEffect(() => {
-
-        if (!curriculumId) {
-
+        if (
+            !Number.isInteger(parsedCurriculumId)
+            || parsedCurriculumId <= 0
+        ) {
+            setError("Invalid curriculum ID.");
             setLoading(false);
-            setNotFound(true);
-
             return;
         }
 
+        let cancelled = false;
 
-        const id =
-            Number(curriculumId);
-
-
-        if (Number.isNaN(id)) {
-
-            setLoading(false);
-            setNotFound(true);
-
-            return;
-        }
-
-
-        let active = true;
-
-
-        async function loadCurriculum() {
+        async function load() {
+            setLoading(true);
+            setError(null);
 
             try {
+                const [
+                    loadedCurriculum,
+                    loadedStages
+                ] = await Promise.all([
+                    getCurriculum(parsedCurriculumId),
+                    getCurriculumStages(parsedCurriculumId)
+                ]);
 
-                setLoading(true);
-                setNotFound(false);
-                setError(null);
-
-
-                const result =
-                    await getCurriculum(id);
-
-
-                if (!active) {
+                if (cancelled) {
                     return;
                 }
 
-
-                setCurriculum(
-                    result
-                );
-
-            } catch (error) {
-
-                console.error(
-                    "Could not load curriculum:",
-                    error
-                );
-
-
-                if (!active) {
+                setCurriculum(loadedCurriculum);
+                setModules(loadedStages);
+                setDirtyStageIds(new Set());
+            } catch (loadError) {
+                if (cancelled) {
                     return;
                 }
 
-
-                setCurriculum(null);
-
-
-                if (
-                    error instanceof Error
-                    &&
-                    error.message.includes("404")
-                ) {
-
-                    setNotFound(true);
-
-                } else {
-
-                    setError(
+                setError(
+                    getErrorMessage(
+                        loadError,
                         "Could not load curriculum."
-                    );
-                }
-
+                    )
+                );
             } finally {
-
-                if (active) {
+                if (!cancelled) {
                     setLoading(false);
                 }
             }
         }
 
-
-        void loadCurriculum();
-
+        void load();
 
         return () => {
-            active = false;
+            cancelled = true;
         };
+    }, [parsedCurriculumId]);
 
-    }, [curriculumId]);
+    function updateModule(
+        updatedModule: EnvironmentTrainingModule
+    ) {
+        setModules(previous =>
+            previous.map(module =>
+                module.id === updatedModule.id
+                    ? updatedModule
+                    : module
+            )
+        );
 
+        setDirtyStageIds(previous => {
+            const updated = new Set(previous);
+            updated.add(updatedModule.id);
+            return updated;
+        });
+    }
+
+    async function saveModule(
+        stageId: number
+    ) {
+        const module = modules.find(
+            item => item.id === stageId
+        );
+
+        if (!module) {
+            return;
+        }
+
+        setSavingStageIds(previous => {
+            const updated = new Set(previous);
+            updated.add(stageId);
+            return updated;
+        });
+
+        setError(null);
+
+        try {
+            const saved = await updateCurriculumStage(
+                parsedCurriculumId,
+                module
+            );
+
+            setModules(previous =>
+                previous.map(item =>
+                    item.id === saved.id
+                        ? saved
+                        : item
+                )
+            );
+
+            setDirtyStageIds(previous => {
+                const updated = new Set(previous);
+                updated.delete(stageId);
+                return updated;
+            });
+
+            await refreshCurriculumSummary();
+        } catch (saveError) {
+            setError(
+                getErrorMessage(
+                    saveError,
+                    "Could not save training stage."
+                )
+            );
+        } finally {
+            setSavingStageIds(previous => {
+                const updated = new Set(previous);
+                updated.delete(stageId);
+                return updated;
+            });
+        }
+    }
+
+    async function addModule() {
+        setAddingStage(true);
+        setError(null);
+
+        try {
+            const draft =
+                createTrainingModule("First Gap");
+
+            const created =
+                await createCurriculumStage(
+                    parsedCurriculumId,
+                    draft
+                );
+
+            setModules(previous => [
+                ...previous,
+                created
+            ]);
+
+            await refreshCurriculumSummary();
+        } catch (addError) {
+            setError(
+                getErrorMessage(
+                    addError,
+                    "Could not add training stage."
+                )
+            );
+        } finally {
+            setAddingStage(false);
+        }
+    }
+
+    async function removeModule(
+        stageId: number
+    ) {
+        setError(null);
+
+        try {
+            await deleteCurriculumStage(
+                parsedCurriculumId,
+                stageId
+            );
+
+            /*
+             * Reload rather than guessing the new positions.
+             * The backend is the source of truth for ordering.
+             */
+            const [
+                updatedCurriculum,
+                updatedStages
+            ] = await Promise.all([
+                getCurriculum(parsedCurriculumId),
+                getCurriculumStages(parsedCurriculumId)
+            ]);
+
+            setCurriculum(updatedCurriculum);
+            setModules(updatedStages);
+
+            setDirtyStageIds(previous => {
+                const updated = new Set(previous);
+                updated.delete(stageId);
+                return updated;
+            });
+        } catch (removeError) {
+            setError(
+                getErrorMessage(
+                    removeError,
+                    "Could not remove training stage."
+                )
+            );
+        }
+    }
+
+    async function refreshCurriculumSummary() {
+        const updated =
+            await getCurriculum(
+                parsedCurriculumId
+            );
+
+        setCurriculum(updated);
+    }
 
     if (loading) {
-
         return (
             <div className="curriculum-builder">
-
-                <div className="empty-training-stages">
-
-                    <h2>
-                        Loading curriculum...
-                    </h2>
-
+                <div className="curricula-state">
+                    Loading curriculum...
                 </div>
-
             </div>
         );
     }
 
-
-    if (notFound) {
-
+    if (error && curriculum === null) {
         return (
             <div className="curriculum-builder">
-
-                <div className="empty-training-stages">
-
-                    <h2>
-                        Curriculum not found
-                    </h2>
-
-                    <p>
-                        This curriculum does not exist
-                        or may have been removed.
-                    </p>
-
+                <div className="curricula-state curricula-error">
+                    {error}
                 </div>
-
             </div>
         );
     }
 
-
-    if (
-        error !== null
-        ||
-        curriculum === null
-    ) {
-
-        return (
-            <div className="curriculum-builder">
-
-                <div className="empty-training-stages">
-
-                    <h2>
-                        Could not load curriculum
-                    </h2>
-
-                    <p>
-                        {
-                            error
-                            ?? "An unexpected error occurred."
-                        }
-                    </p>
-
-                </div>
-
-            </div>
-        );
+    if (!curriculum) {
+        return null;
     }
-
 
     return (
         <div className="curriculum-builder">
-
-
             <header className="curriculum-builder-header">
-
                 <p className="eyebrow">
                     CURRICULUM
                 </p>
@@ -236,57 +305,29 @@ function CurriculumBuilderPage() {
                 </h1>
 
                 <p className="page-description">
-                    Train one model through a sequence
-                    of environments, carrying what it
-                    learns from one stage into the next.
+                    Train one model through a sequence of
+                    environments, carrying what it learns
+                    from one stage into the next.
                 </p>
-
             </header>
 
-
             <section className="curriculum-model">
-
                 <div className="curriculum-model-info">
-
                     <span className="section-label">
                         MODEL
                     </span>
 
+                    <h2>
+                        {curriculum.modelId === null
+                            ? "No model selected"
+                            : `Model ${curriculum.modelId}`}
+                    </h2>
 
-                    {curriculum.modelId === null ? (
-
-                        <>
-
-                            <h2>
-                                No model selected
-                            </h2>
-
-                            <p>
-                                Choose the model whose
-                                weights will be trained
-                                throughout this curriculum.
-                            </p>
-
-                        </>
-
-                    ) : (
-
-                        <>
-
-                            <h2>
-                                Model selected
-                            </h2>
-
-                            <p>
-                                Model {curriculum.modelId}
-                            </p>
-
-                        </>
-
-                    )}
-
+                    <p>
+                        Choose the model whose weights will
+                        be trained throughout this curriculum.
+                    </p>
                 </div>
-
 
                 <button
                     type="button"
@@ -295,17 +336,11 @@ function CurriculumBuilderPage() {
                 >
                     Select model
                 </button>
-
             </section>
 
-
             <section className="curriculum-stages">
-
-
                 <div className="section-heading">
-
                     <div>
-
                         <span className="section-label">
                             TRAINING SEQUENCE
                         </span>
@@ -315,22 +350,22 @@ function CurriculumBuilderPage() {
                         </h2>
 
                         <p>
-                            Each stage trains the same
-                            model using its own environment,
-                            reward function, training
-                            parameters and completion
-                            criteria.
+                            Each stage trains the same model
+                            using its own environment, reward
+                            function, training parameters and
+                            completion criteria.
                         </p>
-
                     </div>
-
                 </div>
 
+                {error && (
+                    <div className="curriculum-builder-error">
+                        {error}
+                    </div>
+                )}
 
-                {curriculum.stageCount === 0 ? (
-
+                {modules.length === 0 ? (
                     <div className="empty-training-stages">
-
                         <h3>
                             No training stages yet
                         </h3>
@@ -339,80 +374,114 @@ function CurriculumBuilderPage() {
                             Add the first environment that
                             this model should learn.
                         </p>
-
                     </div>
-
                 ) : (
+                    <div className="training-stage-list">
+                        {modules.map((module, index) => {
+                            const dirty =
+                                dirtyStageIds.has(module.id);
 
-                    <div className="empty-training-stages">
+                            const saving =
+                                savingStageIds.has(module.id);
 
-                        <h3>
-                            {
-                                curriculum.stageCount
-                            } training {
-                                curriculum.stageCount === 1
-                                    ? "stage"
-                                    : "stages"
-                            }
-                        </h3>
+                            return (
+                                <div
+                                    className="training-stage-editor-wrapper"
+                                    key={module.id}
+                                >
+                                    <EnvironmentTrainingModuleEditor
+                                        index={index}
+                                        module={module}
+                                        onChange={updateModule}
+                                        onRemove={() => {
+                                            void removeModule(module.id);
+                                        }}
+                                    />
 
-                        <p>
-                            Stage configuration will appear
-                            here once the curriculum stage API
-                            is connected.
-                        </p>
+                                    <div className="training-stage-save-row">
+                                        <span
+                                            className={
+                                                dirty
+                                                    ? "stage-save-state dirty"
+                                                    : "stage-save-state"
+                                            }
+                                        >
+                                            {dirty
+                                                ? "Unsaved changes"
+                                                : "Saved"}
+                                        </span>
 
+                                        <button
+                                            type="button"
+                                            className="secondary-button"
+                                            disabled={
+                                                !dirty
+                                                || saving
+                                            }
+                                            onClick={() => {
+                                                void saveModule(module.id);
+                                            }}
+                                        >
+                                            {saving
+                                                ? "Saving..."
+                                                : "Save changes"}
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-
                 )}
-
 
                 <button
                     type="button"
                     className="add-training-stage"
-                    disabled
+                    disabled={addingStage}
+                    onClick={() => {
+                        void addModule();
+                    }}
                 >
-                    + Add training stage
+                    {addingStage
+                        ? "Adding stage..."
+                        : "+ Add training stage"}
                 </button>
-
             </section>
 
-
             <footer className="curriculum-builder-footer">
-
                 <div>
-
                     <span>
-                        {curriculum.stageCount}
+                        {modules.length}
                     </span>
 
-                    {
-                        curriculum.stageCount === 1
-                            ? " training stage"
-                            : " training stages"
-                    }
-
+                    {modules.length === 1
+                        ? "training stage"
+                        : "training stages"}
                 </div>
-
 
                 <button
                     type="button"
                     className="start-training-button"
                     disabled={
                         curriculum.modelId === null
-                        ||
-                        curriculum.stageCount === 0
+                        || modules.length === 0
                     }
                 >
                     Start Curriculum →
                 </button>
-
             </footer>
-
-
         </div>
     );
 }
 
+function getErrorMessage(
+    error: unknown,
+    fallback: string
+): string {
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    return fallback;
+}
 
 export default CurriculumBuilderPage;
