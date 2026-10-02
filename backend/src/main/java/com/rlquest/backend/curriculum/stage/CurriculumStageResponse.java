@@ -1,7 +1,6 @@
 package com.rlquest.backend.curriculum.stage;
 
 import com.rlquest.backend.curriculum.stage.config.CompletionConfiguration;
-import com.rlquest.backend.curriculum.stage.config.EnvironmentConfiguration;
 import com.rlquest.backend.curriculum.stage.config.EvaluationConfiguration;
 import com.rlquest.backend.curriculum.stage.config.RewardConfiguration;
 import com.rlquest.backend.curriculum.stage.config.Td3TrainingConfiguration;
@@ -13,9 +12,7 @@ public record CurriculumStageResponse(
         Long id,
         int position,
         String name,
-        String environmentKey,
-        int environmentVersion,
-        EnvironmentConfiguration environmentConfig,
+        EnvironmentReferenceResponse environment,
         RewardConfiguration rewardConfig,
         Td3TrainingConfiguration trainingConfig,
         EvaluationConfiguration evaluationConfig,

@@ -5,18 +5,26 @@ import type {
     NewEnvironmentTrainingModule
 } from "../types/Curriculum";
 
+import type {
+    EnvironmentType
+} from "../types/Environment";
+
 const API_URL = "http://localhost:8080/api/curricula";
+
+type EnvironmentReferenceDto = {
+    environmentId: number;
+    environmentVersionId: number;
+    name: string;
+    type: EnvironmentType;
+    version: number;
+};
 
 type CurriculumStageDto = {
     id: number;
     position: number;
-
     name: string;
 
-    environmentKey: string;
-    environmentVersion: number;
-
-    environmentConfig: Record<string, unknown>;
+    environment: EnvironmentReferenceDto;
 
     rewardConfig: {
         progress: number;
@@ -61,10 +69,16 @@ type CurriculumStageDto = {
     updatedAt: string;
 };
 
-type CurriculumStageRequestDto = Omit<
-    CurriculumStageDto,
-    "id" | "position" | "createdAt" | "updatedAt"
->;
+type CurriculumStageRequestDto = {
+    name: string;
+    environmentVersionId: number;
+
+    rewardConfig: CurriculumStageDto["rewardConfig"];
+    trainingConfig: CurriculumStageDto["trainingConfig"];
+    evaluationConfig: CurriculumStageDto["evaluationConfig"];
+    visualizationConfig: CurriculumStageDto["visualizationConfig"];
+    completionConfig: CurriculumStageDto["completionConfig"];
+};
 
 type EditableStage =
     | EnvironmentTrainingModule
@@ -82,7 +96,9 @@ export async function getCurricula(): Promise<CurriculumSummary[]> {
 export async function getCurriculum(
     id: number
 ): Promise<CurriculumSummary> {
-    const response = await fetch(`${API_URL}/${id}`);
+    const response = await fetch(
+        `${API_URL}/${id}`
+    );
 
     return readJson(
         response,
@@ -133,7 +149,9 @@ export async function createCurriculumStage(
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(toStageRequestDto(stage))
+            body: JSON.stringify(
+                toStageRequestDto(stage)
+            )
         }
     );
 
@@ -156,7 +174,9 @@ export async function updateCurriculumStage(
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(toStageRequestDto(stage))
+            body: JSON.stringify(
+                toStageRequestDto(stage)
+            )
         }
     );
 
@@ -192,10 +212,8 @@ function toStageRequestDto(
     return {
         name: stage.name,
 
-        environmentKey: stage.environmentKey,
-        environmentVersion: stage.environmentVersion,
-
-        environmentConfig: {},
+        environmentVersionId:
+            stage.environmentVersionId,
 
         rewardConfig: {
             ...stage.rewards
@@ -217,6 +235,7 @@ function toStageRequestDto(
 
         visualizationConfig: {
             enabled: true,
+
             framesPerSecond:
                 stage.monitoring.framesPerSecond
         },
@@ -239,16 +258,22 @@ function fromStageDto(
     return {
         id: stage.id,
         position: stage.position,
-
         name: stage.name,
 
-        environment: getEnvironmentLabel(
-            stage.environmentKey
-        ),
+        environment:
+            stage.environment.name,
 
-        environmentKey: stage.environmentKey,
+        environmentId:
+            stage.environment.environmentId,
+
+        environmentVersionId:
+            stage.environment.environmentVersionId,
+
+        environmentType:
+            stage.environment.type,
+
         environmentVersion:
-            stage.environmentVersion,
+            stage.environment.version,
 
         rewards: {
             ...stage.rewardConfig
@@ -280,18 +305,6 @@ function fromStageDto(
         createdAt: stage.createdAt,
         updatedAt: stage.updatedAt
     };
-}
-
-function getEnvironmentLabel(
-    environmentKey: string
-): string {
-    switch (environmentKey) {
-        case "first-gap":
-            return "First Gap";
-
-        default:
-            return environmentKey;
-    }
 }
 
 async function readJson<T>(

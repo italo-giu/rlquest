@@ -1,3 +1,4 @@
+import type { EnvironmentType } from "./Environment";
 import type {
     RewardConfiguration,
     Td3TrainingConfiguration
@@ -21,7 +22,9 @@ export type EnvironmentTrainingModule = {
     name: string;
 
     environment: string;
-    environmentKey: string;
+    environmentId: number;
+    environmentVersionId: number;
+    environmentType: EnvironmentType;
     environmentVersion: number;
 
     rewards: RewardConfiguration;
