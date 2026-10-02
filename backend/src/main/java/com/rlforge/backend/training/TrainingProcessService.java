@@ -67,7 +67,6 @@ public class TrainingProcessService {
 
     /**
      * Continuously reads JSON training events emitted by the Python process
-     * and converts each line into a {@link TrainingEvent}.
      *
      * <p>The trainer writes one JSON object per line to standard output.
      * Jackson is used to deserialize those messages into Java objects.</p>

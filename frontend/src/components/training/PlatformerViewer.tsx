@@ -59,6 +59,20 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
                 newApp.stage.addChild(graphic);
             }
 
+            const goalGraphic = new Graphics();
+
+            const goalRadius = 0.3 * PIXELS_PER_UNIT;
+
+            goalGraphic
+                .circle(
+                    worldToScreenX(level.goal.x),
+                    worldToScreenY(level.goal.y),
+                    goalRadius
+                )
+                .fill(0x55ff88);
+
+            newApp.stage.addChild(goalGraphic);
+            
             const agentGraphic = new Graphics();
 
             agentGraphic

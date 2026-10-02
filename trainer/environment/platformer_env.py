@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .reward_config import RewardConfig
 
 import math
 
@@ -20,15 +21,9 @@ MAX_VERTICAL_SPEED = 10.0
 GRAVITY = -9.8
 FIXED_DT = 1 / 60
 
-PROGRESS_REWARD = 1.0
-GOAL_REWARD = 10.0
-FALL_PENALTY = -2.0
-TIMEOUT_PENALTY = -1.0
-STEP_PENALTY = -0.0005
-
 FALL_Y = -5.0
-GOAL_DISTANCE = 0.75
-MAX_EPISODE_STEPS = 1200
+GOAL_DISTANCE = 1.00
+MAX_EPISODE_STEPS = 350
 
 AGENT_CATEGORY = 0b01
 WORLD_CATEGORY = 0b10
@@ -38,10 +33,19 @@ WORLD_QUERY_FILTER = pymunk.ShapeFilter(mask=WORLD_CATEGORY)
 
 class PlatformerEnv(gym.Env):
 
-    def __init__(self, level: Level):
+    def __init__(
+        self,
+        level: Level,
+        reward_config: RewardConfig | None = None,
+    ):
         super().__init__()
 
         self.level = level
+
+        self.reward_config = (
+            reward_config
+            or RewardConfig()
+        )
 
         self.action_space = spaces.Box(
             low=-1.0,
@@ -308,7 +312,7 @@ class PlatformerEnv(gym.Env):
 
         velocity_y = self.agent_body.velocity.y
 
-        if self.grounded and jump > 0:
+        if self.grounded and jump > 0.5:
             velocity_y = JUMP_SPEED
 
         self.agent_body.velocity = (
@@ -330,11 +334,14 @@ class PlatformerEnv(gym.Env):
         self.previous_progress = progress
 
         progress_reward = (
-            progress_delta *
-            PROGRESS_REWARD
+            progress_delta
+            * self.reward_config.progress
         )
 
-        step_reward = STEP_PENALTY
+        step_reward = (
+            self.reward_config.step
+        )
+
         goal_reward = 0.0
         fall_reward = 0.0
         timeout_reward = 0.0
@@ -366,13 +373,14 @@ class PlatformerEnv(gym.Env):
         )
 
         if reached_goal:
-            goal_reward = GOAL_REWARD
+            goal_reward = self.reward_config.goal
+
 
         if fell:
-            fall_reward = FALL_PENALTY
+            fall_reward = self.reward_config.fall
 
         if truncated:
-            timeout_reward = TIMEOUT_PENALTY
+            timeout_reward = self.reward_config.timeout
 
         reward = (
             progress_reward +

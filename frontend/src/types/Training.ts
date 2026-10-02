@@ -20,20 +20,6 @@ export type TrainingSocketMessage =
     | LevelChangedMessage
     | SimulationFrameMessage;
 
-export type EpisodeMetrics = {
-    reward: number;
-    success: boolean;
-
-    cumulativeSuccesses: number;
-    rollingSuccessRate: number;
-
-    staminaUsed: number;
-    maxProgress: number;
-    minGoalDistance: number;
-    episodeDuration: number;
-};
-
-
 export type EpisodeMetricsPoint =
     EpisodeMetrics & {
         episode: number;
@@ -57,6 +43,26 @@ export type TrainingEvent = {
     message: string;
     timestamp: string;
 };
+
+export type EpisodeMetrics = {
+
+    reward: number;
+    success: boolean;
+
+    cumulativeSuccesses: number;
+    rollingSuccessRate: number;
+
+    maxProgress: number;
+    minGoalDistance: number;
+    episodeDuration: number;
+
+    criticLoss: number | null;
+    actorLoss: number | null;
+
+    replaySize: number;
+    totalSteps: number;
+};
+
 
 export function isLevelChangedMessage(
     message: TrainingSocketMessage

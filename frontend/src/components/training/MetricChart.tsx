@@ -28,8 +28,11 @@ function MetricChart({
         let value = point[metric];
 
         if (
-            metric === "rollingSuccessRate" ||
-            metric === "maxProgress"
+            value !== null &&
+            (
+                metric === "rollingSuccessRate" ||
+                metric === "maxProgress"
+            )
         ) {
             value *= 100;
         }

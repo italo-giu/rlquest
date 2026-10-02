@@ -4,6 +4,12 @@ import {
     useParams
 } from "react-router-dom";
 
+import {
+    DEFAULT_REWARD_CONFIGURATION,
+    DEFAULT_TD3_CONFIGURATION,
+    DEFAULT_VISUALIZATION_CONFIGURATION
+} from "../training/trainingDefaults";
+
 import { useState } from "react";
 
 import { startRun } from "../services/api";
@@ -37,10 +43,12 @@ function CurriculumPage() {
 
 
             const response = await startRun({
-                environment: "Double Gap",
+                environment: "First Gap",
                 episodes: 500,
-                learningRate: 0.0003,
-                gamma: 0.99
+                seed: 42,
+                td3: DEFAULT_TD3_CONFIGURATION,
+                rewards: DEFAULT_REWARD_CONFIGURATION,
+                visualization: DEFAULT_VISUALIZATION_CONFIGURATION
             });
 
 
