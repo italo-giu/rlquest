@@ -1,0 +1,261 @@
+.models-page {
+    min-height: 100vh;
+    padding: 48px 56px 80px;
+
+    color: #f4f5f7;
+}
+
+.models-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 32px;
+
+    margin-bottom: 36px;
+}
+
+.models-header .eyebrow {
+    margin: 0 0 8px;
+
+    color: #e7ff60;
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.models-header h1 {
+    margin: 0 0 10px;
+
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.models-header .page-description {
+    max-width: 650px;
+
+    margin: 0;
+
+    color: #8993a1;
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.create-model-button {
+    flex-shrink: 0;
+
+    padding: 12px 18px;
+
+    color: #111308;
+    background: #e7ff60;
+
+    border: 1px solid #e7ff60;
+    border-radius: 9px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.create-model-button:hover:not(:disabled) {
+    background: #f0ff8f;
+}
+
+.create-model-button:disabled {
+    opacity: 0.4;
+
+    cursor: default;
+}
+
+.models-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 24px;
+}
+
+.model-card {
+    display: flex;
+    flex-direction: column;
+
+    min-height: 330px;
+    padding: 0;
+
+    color: #f4f5f7;
+    background: #11151b;
+
+    border: 1px solid #282e36;
+    border-radius: 18px;
+
+    font: inherit;
+    text-align: left;
+
+    appearance: none;
+    cursor: pointer;
+
+    transition:
+        transform 150ms ease,
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.model-card:hover {
+    background: #141920;
+    border-color: #3b444f;
+
+    transform: translateY(-2px);
+}
+
+.model-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 27px 30px 0;
+}
+
+.model-algorithm {
+    padding: 5px 9px;
+
+    color: #e7ff60;
+    background: #171c10;
+
+    border: 1px solid #505b28;
+    border-radius: 999px;
+
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+}
+
+.model-card-arrow {
+    color: #717b87;
+
+    font-size: 19px;
+}
+
+.model-card-main {
+    padding: 30px 30px 22px;
+}
+
+.model-card-main h2 {
+    margin: 0 0 6px;
+
+    font-size: 24px;
+    font-weight: 680;
+}
+
+.model-card-main p {
+    margin: 0;
+
+    color: #77818e;
+
+    font-size: 12px;
+}
+
+.model-network-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    margin: auto 30px 0;
+
+    border-top: 1px solid #272e36;
+    border-bottom: 1px solid #272e36;
+}
+
+.model-network-summary > div {
+    padding: 16px 0;
+}
+
+.model-network-summary > div + div {
+    padding-left: 22px;
+
+    border-left: 1px solid #272e36;
+}
+
+.model-network-summary span,
+.model-card-stats span {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #717b88;
+
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.model-network-summary strong,
+.model-card-stats strong {
+    color: #dce1e6;
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.model-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    padding: 18px 30px 22px;
+}
+
+.models-empty,
+.models-state {
+    padding: 64px 30px;
+
+    text-align: center;
+
+    background: #0f1318;
+
+    border: 1px dashed #343c46;
+    border-radius: 16px;
+}
+
+.models-empty h2 {
+    margin: 0 0 8px;
+}
+
+.models-empty p {
+    margin: 0 0 24px;
+
+    color: #7d8794;
+}
+
+.models-state {
+    color: #8993a1;
+}
+
+.models-error {
+    margin-bottom: 22px;
+    padding: 12px 14px;
+
+    color: #ff9d9d;
+    background: rgba(255, 100, 100, 0.05);
+
+    border: 1px solid #513435;
+    border-radius: 9px;
+}
+
+@media (max-width: 1000px) {
+    .models-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .models-page {
+        padding: 28px 20px 60px;
+    }
+
+    .models-header {
+        flex-direction: column;
+    }
+}

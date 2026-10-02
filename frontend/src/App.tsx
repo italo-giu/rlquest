@@ -7,6 +7,9 @@ import CurriculumBuilderPage from "./pages/CurriculumBuilderPage";
 import CurriculaPage from "./pages/CurriculaPage";
 import EnvironmentsPage from "./pages/EnvironmentsPage";
 import PlatformerEnvironmentEditorPage from "./pages/PlatformerEnvironmentEditorPage";
+import ModelsPage from "./pages/ModelsPage";
+import CreateModelPage from "./pages/CreateModelPage";
+import ModelDetailsPage from "./pages/ModelDetailsPage";
 
 function App() {
     return (
@@ -46,6 +49,21 @@ function App() {
                 <Route
                     path="/environments/:environmentId/edit"
                     element={<PlatformerEnvironmentEditorPage />}
+                />
+
+                <Route
+                    path="/models"
+                    element={<ModelsPage />}
+                />
+
+                <Route
+                    path="/models/new"
+                    element={<CreateModelPage />}
+                />
+
+                <Route
+                    path="/models/:modelId"
+                    element={<ModelDetailsPage />}
                 />
 
             </Route>
