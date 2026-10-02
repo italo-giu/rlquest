@@ -1,7 +1,7 @@
 
-# RL Forge
+# RL Quest
 
-RL Forge is a web application for configuring, running, and monitoring
+RL Quest is a web application for configuring, running, and monitoring
 reinforcement learning experiments in real time.
 
 ## Planned stack

@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: rl-quest-postgres
+
+    environment:
+      POSTGRES_DB: rlquest
+      POSTGRES_USER: rlquest
+      POSTGRES_PASSWORD: rlquest
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - rl-quest-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  rl-quest-postgres-data:

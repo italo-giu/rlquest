@@ -1,38 +1,16 @@
 import type {
     RewardConfiguration,
-    Td3Configuration,
+    Td3TrainingConfiguration,
     VisualizationConfiguration
 } from "../types/Run";
 
+import type {
+    StageCompletionConfiguration
+} from "../types/Curriculum";
 
-export const DEFAULT_TD3_CONFIGURATION:
-    Td3Configuration = {
 
-    actorNetwork: {
-        layers: [
-            {
-                units: 64,
-                activation: "relu"
-            },
-            {
-                units: 64,
-                activation: "relu"
-            }
-        ]
-    },
-
-    criticNetwork: {
-        layers: [
-            {
-                units: 64,
-                activation: "relu"
-            },
-            {
-                units: 64,
-                activation: "relu"
-            }
-        ]
-    },
+export const DEFAULT_TD3_TRAINING:
+    Td3TrainingConfiguration = {
 
     actorLearningRate: 0.0003,
     criticLearningRate: 0.0003,
@@ -64,9 +42,20 @@ export const DEFAULT_REWARD_CONFIGURATION:
 };
 
 
-export const DEFAULT_VISUALIZATION_CONFIGURATION:
+export const DEFAULT_MONITORING_CONFIGURATION:
     VisualizationConfiguration = {
 
     evaluationIntervalEpisodes: 50,
     framesPerSecond: 60
+};
+
+
+export const DEFAULT_COMPLETION_CONFIGURATION:
+    StageCompletionConfiguration = {
+
+    successRateThreshold: 0.9,
+
+    evaluationEpisodes: 20,
+
+    maxTrainingEpisodes: 500
 };
