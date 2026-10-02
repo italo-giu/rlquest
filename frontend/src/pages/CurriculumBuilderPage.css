@@ -1,0 +1,733 @@
+.curriculum-builder {
+    min-height: 100vh;
+
+    padding: 48px 56px 80px;
+
+    color: #f4f5f7;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.curriculum-builder-header {
+    margin-bottom: 34px;
+}
+
+.curriculum-builder-header .eyebrow {
+    margin: 0 0 8px;
+
+    color: #e7ff60;
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.curriculum-builder-header h1 {
+    margin: 0 0 10px;
+
+    color: #f4f5f7;
+
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.curriculum-builder-header .page-description {
+    max-width: 760px;
+
+    margin: 0;
+
+    color: #8993a1;
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   SHARED
+   ========================================================= */
+
+.curriculum-builder .section-label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: #7f8997;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    letter-spacing: 0.12em;
+}
+
+
+/* =========================================================
+   MODEL
+   ========================================================= */
+
+.curriculum-model {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 28px;
+
+    margin-bottom: 30px;
+
+    padding: 24px 26px;
+
+    background: #11151b;
+
+    border: 1px solid #282e36;
+    border-radius: 16px;
+}
+
+.curriculum-model-info {
+    min-width: 0;
+}
+
+.curriculum-model-info h2 {
+    margin: 0 0 6px;
+
+    color: #f0f2f5;
+
+    font-size: 20px;
+    font-weight: 650;
+}
+
+.curriculum-model-info p {
+    margin: 0;
+
+    color: #7e8896;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   SECONDARY BUTTON
+   ========================================================= */
+
+.curriculum-builder .secondary-button {
+    flex-shrink: 0;
+
+    padding: 10px 15px;
+
+    color: #d8dde5;
+    background: #151a21;
+
+    border: 1px solid #303741;
+    border-radius: 9px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease;
+}
+
+.curriculum-builder
+.secondary-button:hover:not(:disabled) {
+    color: #ffffff;
+
+    background: #1a2028;
+
+    border-color: #46505d;
+}
+
+.curriculum-builder .secondary-button:disabled {
+    opacity: 0.4;
+
+    cursor: default;
+}
+
+
+/* =========================================================
+   TRAINING STAGES
+   ========================================================= */
+
+.curriculum-stages {
+    padding: 30px;
+
+    background: #0f1318;
+
+    border: 1px solid #262c34;
+    border-radius: 18px;
+}
+
+.curriculum-stages .section-heading {
+    margin-bottom: 24px;
+}
+
+.curriculum-stages .section-heading h2 {
+    margin: 0 0 7px;
+
+    color: #f2f3f5;
+
+    font-size: 22px;
+    font-weight: 650;
+}
+
+.curriculum-stages .section-heading p {
+    max-width: 760px;
+
+    margin: 0;
+
+    color: #808a98;
+
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+
+/* =========================================================
+   EMPTY STAGE STATE
+   ========================================================= */
+
+.curriculum-builder .empty-training-stages {
+    padding: 44px 28px;
+
+    text-align: center;
+
+    background: #0c1015;
+
+    border: 1px dashed #343c46;
+    border-radius: 13px;
+}
+
+.curriculum-builder .empty-training-stages h2,
+.curriculum-builder .empty-training-stages h3 {
+    margin: 0 0 8px;
+
+    color: #e4e7eb;
+
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.curriculum-builder .empty-training-stages p {
+    margin: 0;
+
+    color: #727d8b;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   TRAINING STAGE LIST
+   ========================================================= */
+
+.training-stage-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 18px;
+}
+
+
+/* =========================================================
+   ADD TRAINING STAGE
+   ========================================================= */
+
+.curriculum-builder .add-training-stage {
+    width: 100%;
+
+    margin-top: 20px;
+
+    padding: 15px;
+
+    color: #cfd6df;
+    background: transparent;
+
+    border: 1px dashed #3a424c;
+    border-radius: 11px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+
+    cursor: pointer;
+
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease;
+}
+
+.curriculum-builder
+.add-training-stage:hover:not(:disabled) {
+    color: #e7ff60;
+
+    background: #131810;
+
+    border-color: #67742e;
+}
+
+.curriculum-builder .add-training-stage:disabled {
+    color: #626b76;
+
+    background: transparent;
+
+    border-color: #2d333b;
+
+    opacity: 0.65;
+
+    cursor: default;
+}
+
+
+/* =========================================================
+   STAGE MODULE
+   ========================================================= */
+
+.training-module {
+    overflow: hidden;
+
+    background: #11151b;
+
+    border: 1px solid #2a3038;
+    border-radius: 14px;
+
+    transition:
+        border-color 120ms ease,
+        background-color 120ms ease;
+}
+
+.training-module:hover {
+    border-color: #343c46;
+}
+
+.training-module-header {
+    display: grid;
+
+    grid-template-columns:
+        auto minmax(0, 1fr) auto;
+
+    align-items: center;
+
+    gap: 18px;
+
+    padding: 20px 22px;
+}
+
+.training-module-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    color: #0f120a;
+    background: #e7ff60;
+
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.training-module-heading {
+    min-width: 0;
+}
+
+.training-module-heading > span {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #727d8b;
+
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 0.1em;
+}
+
+.training-module-heading h2 {
+    margin: 0;
+
+    overflow: hidden;
+
+    color: #f3f4f6;
+
+    font-size: 19px;
+    font-weight: 650;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.training-module-actions {
+    display: flex;
+
+    gap: 8px;
+}
+
+.training-module-actions button {
+    padding: 8px 11px;
+
+    color: #aeb6c1;
+    background: transparent;
+
+    border: 1px solid #303741;
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.training-module-actions button:hover {
+    color: #ffffff;
+
+    background: #181d24;
+
+    border-color: #46505c;
+}
+
+.training-module-actions button:last-child:hover {
+    color: #ff8f8f;
+
+    border-color: #643838;
+}
+
+
+/* =========================================================
+   MODULE SUMMARY
+   ========================================================= */
+
+.training-module-summary {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    border-top: 1px solid #242a32;
+    border-bottom: 1px solid #242a32;
+}
+
+.training-module-summary > div {
+    padding: 15px 18px;
+
+    border-right: 1px solid #242a32;
+}
+
+.training-module-summary > div:last-child {
+    border-right: none;
+}
+
+.training-module-summary span {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #6f7986;
+
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.training-module-summary strong {
+    color: #e4e7eb;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   MODULE CONFIGURATION
+   ========================================================= */
+
+.training-module-body {
+    display: flex;
+    flex-direction: column;
+
+    padding: 0 22px 22px;
+}
+
+.module-configuration-section {
+    padding: 24px 0;
+
+    border-bottom: 1px solid #252b33;
+}
+
+.module-configuration-section:last-child {
+    padding-bottom: 4px;
+
+    border-bottom: none;
+}
+
+.module-configuration-section h3 {
+    margin: 0 0 18px;
+
+    color: #f0f2f5;
+
+    font-size: 16px;
+    font-weight: 650;
+}
+
+
+/* =========================================================
+   CONFIGURATION FIELDS
+   ========================================================= */
+
+.curriculum-builder .configuration-field {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+}
+
+.curriculum-builder .configuration-field > span,
+.curriculum-builder .configuration-field-label {
+    color: #b8c0cb;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.curriculum-builder .configuration-field input,
+.curriculum-builder .configuration-field select {
+    width: 100%;
+
+    box-sizing: border-box;
+
+    padding: 11px 12px;
+
+    color: #f4f5f7;
+    background: #0c1015;
+
+    border: 1px solid #303741;
+    border-radius: 9px;
+
+    outline: none;
+
+    font: inherit;
+    font-size: 14px;
+}
+
+.curriculum-builder .configuration-field input:focus,
+.curriculum-builder .configuration-field select:focus {
+    border-color: #74822f;
+}
+
+.curriculum-builder .configuration-field-hint {
+    color: #697381;
+
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.curriculum-builder .configuration-field-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.curriculum-builder-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    margin-top: 24px;
+
+    padding: 20px 24px;
+
+    background: #11151b;
+
+    border: 1px solid #282e36;
+    border-radius: 14px;
+}
+
+.curriculum-builder-footer > div {
+    color: #7e8896;
+
+    font-size: 13px;
+}
+
+.curriculum-builder-footer > div span {
+    margin-right: 5px;
+
+    color: #f0f2f5;
+
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   START BUTTON
+   ========================================================= */
+
+.start-training-button {
+    padding: 12px 20px;
+
+    color: #111308;
+    background: #e7ff60;
+
+    border: 1px solid #e7ff60;
+    border-radius: 9px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+
+    transition:
+        transform 120ms ease,
+        background-color 120ms ease,
+        opacity 120ms ease;
+}
+
+.start-training-button:hover:not(:disabled) {
+    background: #f0ff8f;
+
+    transform: translateY(-1px);
+}
+
+.start-training-button:disabled {
+    opacity: 0.35;
+
+    cursor: default;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1000px) {
+
+    .training-module-summary {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+@media (max-width: 760px) {
+
+    .curriculum-builder {
+        padding: 28px 20px 60px;
+    }
+
+    .curriculum-builder-header h1 {
+        font-size: 31px;
+    }
+
+    .curriculum-model {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .training-module-header {
+        grid-template-columns: auto 1fr;
+    }
+
+    .training-module-actions {
+        grid-column: 1 / -1;
+
+        width: 100%;
+    }
+
+    .training-module-actions button {
+        flex: 1;
+    }
+
+    .training-module-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .training-module-summary > div {
+        border-right: none;
+        border-bottom: 1px solid #242a32;
+    }
+
+    .training-module-summary > div:last-child {
+        border-bottom: none;
+    }
+
+    .curriculum-builder .configuration-field-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .curriculum-builder-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .start-training-button {
+        width: 100%;
+    }
+    
+    .training-stage-editor-wrapper {
+        display: flex;
+        flex-direction: column;
+
+        gap: 10px;
+    }
+
+    .training-stage-save-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+
+        gap: 14px;
+
+        padding: 0 4px 8px;
+    }
+
+    .stage-save-state {
+        color: #66717f;
+
+        font-size: 12px;
+    }
+
+    .stage-save-state.dirty {
+        color: #c8d673;
+    }
+
+    .curriculum-builder-error {
+        margin-bottom: 18px;
+        padding: 11px 13px;
+
+        color: #ff9d9d;
+        background: rgba(255, 100, 100, 0.05);
+
+        border: 1px solid #513435;
+        border-radius: 8px;
+
+        font-size: 12px;
+    }
+
+}

@@ -78,3 +78,8 @@ export type StartRunResponse = {
     runId: number;
     status: string;
 };
+
+export type Td3TrainingConfiguration = Omit<
+    Td3Configuration,
+    "actorNetwork" | "criticNetwork"
+>;

@@ -8,7 +8,7 @@ function DashboardPage() {
             <header className="dashboard-header">
                 <div>
                     <p className="eyebrow">
-                        RL FORGE
+                        RL QUEST
                     </p>
 
                     <h1>Dashboard</h1>

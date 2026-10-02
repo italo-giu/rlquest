@@ -4,16 +4,6 @@ import {
     useParams
 } from "react-router-dom";
 
-import {
-    DEFAULT_REWARD_CONFIGURATION,
-    DEFAULT_TD3_CONFIGURATION,
-    DEFAULT_VISUALIZATION_CONFIGURATION
-} from "../training/trainingDefaults";
-
-import { useState } from "react";
-
-import { startRun } from "../services/api";
-
 import "./CurriculumPage.css";
 
 
@@ -22,58 +12,6 @@ function CurriculumPage() {
     const { curriculumId } = useParams();
 
     const navigate = useNavigate();
-
-    const [isStarting, setIsStarting] =
-        useState(false);
-
-    const [error, setError] =
-        useState<string | null>(null);
-
-
-    async function handleStartTraining() {
-
-        if (!curriculumId) {
-            return;
-        }
-
-        try {
-
-            setIsStarting(true);
-            setError(null);
-
-
-            const response = await startRun({
-                environment: "First Gap",
-                episodes: 500,
-                seed: 42,
-                td3: DEFAULT_TD3_CONFIGURATION,
-                rewards: DEFAULT_REWARD_CONFIGURATION,
-                visualization: DEFAULT_VISUALIZATION_CONFIGURATION
-            });
-
-
-            navigate(
-                `/curricula/${curriculumId}/runs/${response.runId}`
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Could not start training:",
-                error
-            );
-
-            setError(
-                "Could not start training."
-            );
-
-        } finally {
-
-            setIsStarting(false);
-
-        }
-    }
-
 
     return (
         <div className="curriculum-page">
@@ -102,48 +40,24 @@ function CurriculumPage() {
                 </span>
 
             </header>
+                <nav className="curriculum-tabs">
 
+                    <Link
+                        to={`/curricula/${curriculumId}`}
+                        className="active"
+                    >
+                        Overview
+                    </Link>
 
-            <nav className="curriculum-tabs">
+                    <Link
+                        to={
+                            `/curricula/${curriculumId}/configuration`
+                        }
+                    >
+                        Configuration
+                    </Link>
 
-                <Link
-                    to={`/curricula/${curriculumId}`}
-                    className="active"
-                >
-                    Overview
-                </Link>
-
-
-                <button
-                    type="button"
-                    className="curriculum-tab-button"
-                    onClick={handleStartTraining}
-                    disabled={isStarting}
-                >
-                    {isStarting
-                        ? "Starting..."
-                        : "Training"}
-                </button>
-
-
-                <Link
-                    to={
-                        `/curricula/${curriculumId}/configuration`
-                    }
-                >
-                    Configuration
-                </Link>
-
-            </nav>
-
-
-            {error && (
-                <p className="error-message">
-                    {error}
-                </p>
-            )}
-
-
+                </nav>
             <section className="curriculum-summary">
 
                 <div>
@@ -365,19 +279,15 @@ function CurriculumPage() {
                         </div>
 
                     </div>
-
-
-                    <button
-                        type="button"
-                        className="open-training-button"
-                        onClick={handleStartTraining}
-                        disabled={isStarting}
-                    >
-                        {isStarting
-                            ? "Starting Training..."
-                            : "Start Training →"}
-                    </button>
-
+                        <button
+                            type="button"
+                            className="open-training-button"
+                            onClick={() => navigate(
+                                `/curricula/${curriculumId}/configuration`
+                            )}
+                        >
+                            Configure Training →
+                        </button>
                 </div>
 
             </section>
