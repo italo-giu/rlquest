@@ -112,7 +112,11 @@ def episode_completed_message(
     max_progress: float,
     min_goal_distance: float,
     episode_duration: float,
-    end_reason: str | None
+    end_reason: str | None,
+    critic_loss: float | None = None,
+    actor_loss: float | None = None,
+    replay_size: int = 0,
+    total_steps: int = 0
 ) -> dict:
 
     return {
@@ -131,14 +135,13 @@ def episode_completed_message(
             "success": success,
             "cumulativeSuccesses": cumulative_successes,
             "rollingSuccessRate": rolling_success_rate,
-
-            # Temporary compatibility field.
-            # There is no stamina mechanic in the current environment.
-            "staminaUsed": 0.0,
-
             "maxProgress": max_progress,
             "minGoalDistance": min_goal_distance,
-            "episodeDuration": episode_duration
+            "episodeDuration": episode_duration,
+            "criticLoss": critic_loss,
+            "actorLoss": actor_loss,
+            "replaySize": replay_size,
+            "totalSteps": total_steps
         },
 
         "message": (

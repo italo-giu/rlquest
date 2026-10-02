@@ -1,6 +1,6 @@
 import math
 
-SENSOR_COUNT = 32
+SENSOR_COUNT = 20
 SENSOR_RANGE = 10.0
 
 SENSOR_DIRECTIONS = tuple(

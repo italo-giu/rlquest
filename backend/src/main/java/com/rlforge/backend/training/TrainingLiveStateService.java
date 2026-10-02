@@ -1,16 +1,18 @@
 package com.rlforge.backend.training;
 
-import tools.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class TrainingLiveStateService {
 
-    private final ConcurrentHashMap<Long, RunLiveState> states = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, RunLiveState> states =
+            new ConcurrentHashMap<>();
 
     public void accept(JsonNode message) {
+
         long runId = message.path("runId").asLong();
         String type = message.path("type").asText();
 
