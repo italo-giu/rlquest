@@ -334,3 +334,41 @@ async function readJson<T>(
 
     return response.json() as Promise<T>;
 }
+
+export async function setCurriculumModel(
+    curriculumId: number,
+    modelId: number
+): Promise<void> {
+    const response = await fetch(
+        `http://localhost:8080/api/curricula/${curriculumId}/model`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                modelId
+            })
+        }
+    );
+
+    if (!response.ok) {
+        let serverMessage = "";
+
+        try {
+            const body = await response.json() as {
+                message?: string;
+            };
+
+            if (body.message) {
+                serverMessage = `: ${body.message}`;
+            }
+        } catch {
+            // Response did not contain JSON.
+        }
+
+        throw new Error(
+            `Could not select model (${response.status})${serverMessage}`
+        );
+    }
+}

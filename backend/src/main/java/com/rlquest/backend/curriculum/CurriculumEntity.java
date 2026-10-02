@@ -84,9 +84,7 @@ public class CurriculumEntity {
     }
 
 
-    public void setModelId(
-            Long modelId
-    ) {
+    public void setModelId(Long modelId) {
         this.modelId = modelId;
     }
 
@@ -103,5 +101,6 @@ public class CurriculumEntity {
     public void markUpdated() {
         this.updatedAt = Instant.now();
     }
+
 
 }

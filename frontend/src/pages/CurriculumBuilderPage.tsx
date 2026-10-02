@@ -22,6 +22,9 @@ import {
     getEnvironments
 } from "../services/environments";
 
+import CurriculumModelSelector
+    from "../components/curriculum/CurriculumModelSelector";
+
 import {
     createTrainingModule
 } from "../training/createTrainingModule";
@@ -388,32 +391,22 @@ function CurriculumBuilderPage() {
                 </p>
             </header>
 
-            <section className="curriculum-model">
-                <div className="curriculum-model-info">
-                    <span className="section-label">
-                        MODEL
-                    </span>
+                <CurriculumModelSelector
+                    curriculumId={curriculum.id}
+                    modelId={curriculum.modelId}
+                    onModelSelected={model => {
+                        setCurriculum(current => {
+                            if (current === null) {
+                                return null;
+                            }
 
-                    <h2>
-                        {curriculum.modelId === null
-                            ? "No model selected"
-                            : `Model ${curriculum.modelId}`}
-                    </h2>
-
-                    <p>
-                        Choose the model whose weights will
-                        be trained throughout this curriculum.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    className="secondary-button"
-                    disabled
-                >
-                    Select model
-                </button>
-            </section>
+                            return {
+                                ...current,
+                                modelId: model.id
+                            };
+                        });
+                    }}
+                />
 
             <section className="curriculum-stages">
                 <div className="section-heading">

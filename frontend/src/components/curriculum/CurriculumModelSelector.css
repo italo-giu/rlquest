@@ -1,0 +1,268 @@
+.curriculum-model-networks {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 18px;
+
+    margin-top: 12px;
+}
+
+.curriculum-model-networks span {
+    color: #747f8c;
+
+    font-size: 11px;
+}
+
+.curriculum-model-networks strong {
+    margin-left: 4px;
+
+    color: #cbd2da;
+
+    font-weight: 650;
+}
+
+.curriculum-model-error {
+    margin-top: 10px !important;
+
+    color: #ff9696 !important;
+}
+
+.model-selector-backdrop {
+    position: fixed;
+    inset: 0;
+
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+
+    background: rgba(5, 7, 9, 0.76);
+
+    backdrop-filter: blur(5px);
+}
+
+.model-selector-modal {
+    width: min(100%, 680px);
+    max-height: min(760px, 90vh);
+
+    box-sizing: border-box;
+
+    padding: 30px;
+
+    overflow-y: auto;
+
+    color: #f4f5f7;
+    background: #11151b;
+
+    border: 1px solid #303741;
+    border-radius: 18px;
+
+    box-shadow:
+        0 24px 80px
+        rgba(0, 0, 0, 0.45);
+}
+
+.model-selector-heading {
+    margin-bottom: 24px;
+}
+
+.model-selector-heading h2 {
+    margin: 0 0 8px;
+
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.model-selector-heading p {
+    margin: 0;
+
+    color: #818b99;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.model-selector-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+}
+
+.model-selector-option {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        auto;
+
+    align-items: center;
+
+    gap: 24px;
+
+    width: 100%;
+
+    padding: 17px 18px;
+
+    color: #f2f3f5;
+    background: #0e1318;
+
+    border: 1px solid #2c333c;
+    border-radius: 11px;
+
+    font: inherit;
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+.model-selector-option:hover {
+    background: #121820;
+
+    border-color: #434d59;
+}
+
+.model-selector-option.selected {
+    background: #151a10;
+
+    border-color: #83923a;
+
+    box-shadow:
+        0 0 0 1px
+        rgba(231, 255, 96, 0.08);
+}
+
+.model-selector-option > div:first-child {
+    min-width: 0;
+}
+
+.model-selector-option > div:first-child strong {
+    display: block;
+
+    margin-bottom: 5px;
+
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.model-selector-option > div:first-child span {
+    color: #798491;
+
+    font-size: 11px;
+}
+
+.model-selector-architecture {
+    display: grid;
+    grid-template-columns: auto auto;
+
+    gap: 4px 10px;
+
+    text-align: right;
+}
+
+.model-selector-architecture span {
+    color: #6f7986;
+
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.model-selector-architecture strong {
+    color: #c9d0d8;
+
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.model-selector-empty {
+    padding: 30px;
+
+    text-align: center;
+
+    background: #0d1116;
+
+    border: 1px dashed #343c46;
+    border-radius: 11px;
+}
+
+.model-selector-empty p {
+    margin: 0 0 16px;
+
+    color: #818b98;
+
+    font-size: 13px;
+}
+
+.model-selector-error {
+    margin-top: 14px;
+
+    color: #ff9696;
+
+    font-size: 12px;
+}
+
+.model-selector-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    margin-top: 24px;
+    padding-top: 20px;
+
+    border-top: 1px solid #282f37;
+}
+
+.model-selector-save {
+    padding: 10px 16px;
+
+    color: #111308;
+    background: #e7ff60;
+
+    border: 1px solid #e7ff60;
+    border-radius: 9px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.model-selector-save:hover:not(:disabled) {
+    background: #f0ff8f;
+}
+
+.model-selector-save:disabled {
+    opacity: 0.4;
+
+    cursor: default;
+}
+
+@media (max-width: 650px) {
+    .model-selector-option {
+        grid-template-columns: 1fr;
+    }
+
+    .model-selector-architecture {
+        justify-content: start;
+
+        text-align: left;
+    }
+
+    .model-selector-actions {
+        flex-direction: column-reverse;
+    }
+
+    .model-selector-actions button {
+        width: 100%;
+    }
+}
