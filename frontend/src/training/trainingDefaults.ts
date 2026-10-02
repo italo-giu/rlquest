@@ -31,7 +31,9 @@ export const DEFAULT_TD3_TRAINING: Td3TrainingConfiguration = {
     policyNoise: 0.2,
     noiseClip: 0.5,
 
-    policyDelay: 2
+    policyDelay: 2,
+
+    maxEpisodeSteps: 350
 };
 
 export const DEFAULT_MONITORING_CONFIGURATION: StageMonitoringConfiguration = {

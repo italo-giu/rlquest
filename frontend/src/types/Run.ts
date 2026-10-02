@@ -32,7 +32,7 @@ export type Td3Configuration = {
     batchSize: number;
     replayCapacity: number;
     learningStarts: number;
-
+    maxEpisodeSteps: number;
     explorationNoise: number;
 
     policyNoise: number;

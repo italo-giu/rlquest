@@ -19,6 +19,10 @@ import {
 } from "../services/curricula";
 
 import {
+    getEnvironments
+} from "../services/environments";
+
+import {
     createTrainingModule
 } from "../training/createTrainingModule";
 
@@ -26,6 +30,10 @@ import type {
     CurriculumSummary,
     EnvironmentTrainingModule
 } from "../types/Curriculum";
+
+import type {
+    EnvironmentSummary
+} from "../types/Environment";
 
 import "./CurriculumBuilderPage.css";
 
@@ -37,6 +45,14 @@ function CurriculumBuilderPage() {
 
     const [modules, setModules] =
         useState<EnvironmentTrainingModule[]>([]);
+
+    const [environments, setEnvironments] =
+        useState<EnvironmentSummary[]>([]);
+
+    const [
+        selectedEnvironmentId,
+        setSelectedEnvironmentId
+    ] = useState<number | null>(null);
 
     const [dirtyStageIds, setDirtyStageIds] =
         useState<Set<number>>(new Set());
@@ -75,19 +91,42 @@ function CurriculumBuilderPage() {
             try {
                 const [
                     loadedCurriculum,
-                    loadedStages
+                    loadedStages,
+                    loadedEnvironments
                 ] = await Promise.all([
-                    getCurriculum(parsedCurriculumId),
-                    getCurriculumStages(parsedCurriculumId)
+                    getCurriculum(
+                        parsedCurriculumId
+                    ),
+                    getCurriculumStages(
+                        parsedCurriculumId
+                    ),
+                    getEnvironments()
                 ]);
 
                 if (cancelled) {
                     return;
                 }
 
-                setCurriculum(loadedCurriculum);
-                setModules(loadedStages);
-                setDirtyStageIds(new Set());
+                setCurriculum(
+                    loadedCurriculum
+                );
+
+                setModules(
+                    loadedStages
+                );
+
+                setEnvironments(
+                    loadedEnvironments
+                );
+
+                setSelectedEnvironmentId(
+                    loadedEnvironments[0]?.id
+                    ?? null
+                );
+
+                setDirtyStageIds(
+                    new Set()
+                );
             } catch (loadError) {
                 if (cancelled) {
                     return;
@@ -126,7 +165,11 @@ function CurriculumBuilderPage() {
 
         setDirtyStageIds(previous => {
             const updated = new Set(previous);
-            updated.add(updatedModule.id);
+
+            updated.add(
+                updatedModule.id
+            );
+
             return updated;
         });
     }
@@ -144,17 +187,20 @@ function CurriculumBuilderPage() {
 
         setSavingStageIds(previous => {
             const updated = new Set(previous);
+
             updated.add(stageId);
+
             return updated;
         });
 
         setError(null);
 
         try {
-            const saved = await updateCurriculumStage(
-                parsedCurriculumId,
-                module
-            );
+            const saved =
+                await updateCurriculumStage(
+                    parsedCurriculumId,
+                    module
+                );
 
             setModules(previous =>
                 previous.map(item =>
@@ -165,8 +211,11 @@ function CurriculumBuilderPage() {
             );
 
             setDirtyStageIds(previous => {
-                const updated = new Set(previous);
+                const updated =
+                    new Set(previous);
+
                 updated.delete(stageId);
+
                 return updated;
             });
 
@@ -180,20 +229,40 @@ function CurriculumBuilderPage() {
             );
         } finally {
             setSavingStageIds(previous => {
-                const updated = new Set(previous);
+                const updated =
+                    new Set(previous);
+
                 updated.delete(stageId);
+
                 return updated;
             });
         }
     }
 
     async function addModule() {
+        if (selectedEnvironmentId === null) {
+            return;
+        }
+
+        const environment =
+            environments.find(
+                item =>
+                    item.id ===
+                    selectedEnvironmentId
+            );
+
+        if (!environment) {
+            return;
+        }
+
         setAddingStage(true);
         setError(null);
 
         try {
             const draft =
-                createTrainingModule("First Gap");
+                createTrainingModule(
+                    environment
+                );
 
             const created =
                 await createCurriculumStage(
@@ -230,24 +299,32 @@ function CurriculumBuilderPage() {
                 stageId
             );
 
-            /*
-             * Reload rather than guessing the new positions.
-             * The backend is the source of truth for ordering.
-             */
             const [
                 updatedCurriculum,
                 updatedStages
             ] = await Promise.all([
-                getCurriculum(parsedCurriculumId),
-                getCurriculumStages(parsedCurriculumId)
+                getCurriculum(
+                    parsedCurriculumId
+                ),
+                getCurriculumStages(
+                    parsedCurriculumId
+                )
             ]);
 
-            setCurriculum(updatedCurriculum);
-            setModules(updatedStages);
+            setCurriculum(
+                updatedCurriculum
+            );
+
+            setModules(
+                updatedStages
+            );
 
             setDirtyStageIds(previous => {
-                const updated = new Set(previous);
+                const updated =
+                    new Set(previous);
+
                 updated.delete(stageId);
+
                 return updated;
             });
         } catch (removeError) {
@@ -377,74 +454,134 @@ function CurriculumBuilderPage() {
                     </div>
                 ) : (
                     <div className="training-stage-list">
-                        {modules.map((module, index) => {
-                            const dirty =
-                                dirtyStageIds.has(module.id);
+                        {modules.map(
+                            (module, index) => {
+                                const dirty =
+                                    dirtyStageIds.has(
+                                        module.id
+                                    );
 
-                            const saving =
-                                savingStageIds.has(module.id);
+                                const saving =
+                                    savingStageIds.has(
+                                        module.id
+                                    );
 
-                            return (
-                                <div
-                                    className="training-stage-editor-wrapper"
-                                    key={module.id}
-                                >
-                                    <EnvironmentTrainingModuleEditor
-                                        index={index}
-                                        module={module}
-                                        onChange={updateModule}
-                                        onRemove={() => {
-                                            void removeModule(module.id);
-                                        }}
-                                    />
-
-                                    <div className="training-stage-save-row">
-                                        <span
-                                            className={
-                                                dirty
-                                                    ? "stage-save-state dirty"
-                                                    : "stage-save-state"
-                                            }
-                                        >
-                                            {dirty
-                                                ? "Unsaved changes"
-                                                : "Saved"}
-                                        </span>
-
-                                        <button
-                                            type="button"
-                                            className="secondary-button"
-                                            disabled={
-                                                !dirty
-                                                || saving
-                                            }
-                                            onClick={() => {
-                                                void saveModule(module.id);
+                                return (
+                                    <div
+                                        className="training-stage-editor-wrapper"
+                                        key={module.id}
+                                    >
+                                        <EnvironmentTrainingModuleEditor
+                                            index={index}
+                                            module={module}
+                                            onChange={updateModule}
+                                            onRemove={() => {
+                                                void removeModule(
+                                                    module.id
+                                                );
                                             }}
-                                        >
-                                            {saving
-                                                ? "Saving..."
-                                                : "Save changes"}
-                                        </button>
+                                        />
+
+                                        <div className="training-stage-save-row">
+                                            <span
+                                                className={
+                                                    dirty
+                                                        ? "stage-save-state dirty"
+                                                        : "stage-save-state"
+                                                }
+                                            >
+                                                {dirty
+                                                    ? "Unsaved changes"
+                                                    : "Saved"}
+                                            </span>
+
+                                            <button
+                                                type="button"
+                                                className="secondary-button"
+                                                disabled={
+                                                    !dirty
+                                                    || saving
+                                                }
+                                                onClick={() => {
+                                                    void saveModule(
+                                                        module.id
+                                                    );
+                                                }}
+                                            >
+                                                {saving
+                                                    ? "Saving..."
+                                                    : "Save changes"}
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
-                            );
-                        })}
+                                );
+                            }
+                        )}
                     </div>
                 )}
 
-                <button
-                    type="button"
-                    className="add-training-stage"
-                    disabled={addingStage}
-                    onClick={() => {
-                        void addModule();
-                    }}
-                >
-                    {addingStage
-                        ? "Adding stage..."
-                        : "+ Add training stage"}
-                </button>
+                {environments.length > 0 ? (
+                    <>
+                        <label className="configuration-field">
+                            <span>
+                                Environment
+                            </span>
+
+                            <select
+                                value={
+                                    selectedEnvironmentId
+                                    ?? ""
+                                }
+                                onChange={event =>
+                                    setSelectedEnvironmentId(
+                                        Number(
+                                            event.target.value
+                                        )
+                                    )
+                                }
+                            >
+                                {environments.map(
+                                    environment => (
+                                        <option
+                                            key={environment.id}
+                                            value={environment.id}
+                                        >
+                                            {environment.name}
+                                            {" "}
+                                            (v
+                                            {environment.latestVersion}
+                                            )
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </label>
+
+                        <button
+                            type="button"
+                            className="add-training-stage"
+                            disabled={
+                                addingStage
+                                || selectedEnvironmentId === null
+                            }
+                            onClick={() => {
+                                void addModule();
+                            }}
+                        >
+                            {addingStage
+                                ? "Adding stage..."
+                                : "+ Add training stage"}
+                        </button>
+                    </>
+                ) : (
+                    <button
+                        type="button"
+                        className="add-training-stage"
+                        disabled
+                    >
+                        No environments available
+                    </button>
+                )}
             </section>
 
             <footer className="curriculum-builder-footer">

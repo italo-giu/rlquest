@@ -20,8 +20,8 @@ function Layout() {
                         Dashboard
                     </NavLink>
 
-                    <NavLink to="/challenges">
-                        Challenges
+                    <NavLink to="/environments">
+                        Environments
                     </NavLink>
 
                     <NavLink to="/curricula">

@@ -3,6 +3,10 @@ package com.rlquest.backend.curriculum.stage;
 import com.rlquest.backend.curriculum.CurriculumEntity;
 import com.rlquest.backend.curriculum.CurriculumNotFoundException;
 import com.rlquest.backend.curriculum.CurriculumRepository;
+import com.rlquest.backend.environment.EnvironmentEntity;
+import com.rlquest.backend.environment.EnvironmentVersionEntity;
+import com.rlquest.backend.environment.EnvironmentVersionNotFoundException;
+import com.rlquest.backend.environment.EnvironmentVersionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,13 +17,16 @@ public class CurriculumStageService {
 
     private final CurriculumRepository curriculumRepository;
     private final CurriculumStageRepository stageRepository;
+    private final EnvironmentVersionRepository environmentVersionRepository;
 
     public CurriculumStageService(
             CurriculumRepository curriculumRepository,
-            CurriculumStageRepository stageRepository
+            CurriculumStageRepository stageRepository,
+            EnvironmentVersionRepository environmentVersionRepository
     ) {
         this.curriculumRepository = curriculumRepository;
         this.stageRepository = stageRepository;
+        this.environmentVersionRepository = environmentVersionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -34,13 +41,13 @@ public class CurriculumStageService {
     }
 
     @Transactional
-    public CurriculumStageResponse create(
-            long curriculumId,
-            CurriculumStageRequest request
-    ) {
+    public CurriculumStageResponse create(long curriculumId, CurriculumStageRequest request) {
         CurriculumEntity curriculum = curriculumRepository
                 .findByIdForUpdate(curriculumId)
                 .orElseThrow(() -> new CurriculumNotFoundException(curriculumId));
+
+        EnvironmentVersionEntity environmentVersion =
+                getEnvironmentVersion(request.environmentVersionId());
 
         int position = stageRepository
                 .findFirstByCurriculum_IdOrderByPositionDesc(curriculumId)
@@ -51,9 +58,7 @@ public class CurriculumStageService {
                 curriculum,
                 position,
                 request.name().trim(),
-                request.environmentKey().trim(),
-                request.environmentVersion(),
-                request.environmentConfig(),
+                environmentVersion,
                 request.rewardConfig(),
                 request.trainingConfig(),
                 request.evaluationConfig(),
@@ -62,13 +67,8 @@ public class CurriculumStageService {
         );
 
         CurriculumStageEntity saved = stageRepository.save(stage);
-
         curriculum.markUpdated();
 
-        /*
-         * Ensures @PrePersist has run and timestamps/ID are available
-         * before building the response.
-         */
         stageRepository.flush();
 
         return toResponse(saved);
@@ -82,11 +82,11 @@ public class CurriculumStageService {
     ) {
         CurriculumStageEntity stage = getStage(curriculumId, stageId);
 
-        stage.setName(request.name().trim());
-        stage.setEnvironmentKey(request.environmentKey().trim());
-        stage.setEnvironmentVersion(request.environmentVersion());
+        EnvironmentVersionEntity environmentVersion =
+                getEnvironmentVersion(request.environmentVersionId());
 
-        stage.setEnvironmentConfig(request.environmentConfig());
+        stage.setName(request.name().trim());
+        stage.setEnvironmentVersion(environmentVersion);
         stage.setRewardConfig(request.rewardConfig());
         stage.setTrainingConfig(request.trainingConfig());
         stage.setEvaluationConfig(request.evaluationConfig());
@@ -95,10 +95,6 @@ public class CurriculumStageService {
 
         stage.getCurriculum().markUpdated();
 
-        /*
-         * Flush here so @PreUpdate updates updatedAt before we create
-         * the response DTO.
-         */
         stageRepository.flush();
 
         return toResponse(stage);
@@ -112,10 +108,6 @@ public class CurriculumStageService {
         CurriculumEntity curriculum = stage.getCurriculum();
 
         stageRepository.delete(stage);
-
-        /*
-         * Remove the row first, then shift subsequent stages down.
-         */
         stageRepository.flush();
 
         stageRepository.shiftPositionsAfterDeletion(
@@ -137,6 +129,16 @@ public class CurriculumStageService {
                 );
     }
 
+    private EnvironmentVersionEntity getEnvironmentVersion(long environmentVersionId) {
+        return environmentVersionRepository
+                .findById(environmentVersionId)
+                .orElseThrow(
+                        () -> new EnvironmentVersionNotFoundException(
+                                environmentVersionId
+                        )
+                );
+    }
+
     private void ensureCurriculumExists(long curriculumId) {
         if (!curriculumRepository.existsById(curriculumId)) {
             throw new CurriculumNotFoundException(curriculumId);
@@ -144,13 +146,23 @@ public class CurriculumStageService {
     }
 
     private CurriculumStageResponse toResponse(CurriculumStageEntity stage) {
+        EnvironmentVersionEntity version = stage.getEnvironmentVersion();
+        EnvironmentEntity environment = version.getEnvironment();
+
+        EnvironmentReferenceResponse environmentResponse =
+                new EnvironmentReferenceResponse(
+                        environment.getId(),
+                        version.getId(),
+                        environment.getName(),
+                        environment.getEnvironmentType(),
+                        version.getVersion()
+                );
+
         return new CurriculumStageResponse(
                 stage.getId(),
                 stage.getPosition(),
                 stage.getName(),
-                stage.getEnvironmentKey(),
-                stage.getEnvironmentVersion(),
-                stage.getEnvironmentConfig(),
+                environmentResponse,
                 stage.getRewardConfig(),
                 stage.getTrainingConfig(),
                 stage.getEvaluationConfig(),
