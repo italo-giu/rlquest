@@ -21,8 +21,6 @@ export type PlatformerEnvironmentConfiguration = {
     goal: EnvironmentPoint;
 
     platforms: PlatformDefinition[];
-
-    maxEpisodeSteps: number;
 };
 
 export type EnvironmentSummary = {

@@ -5,6 +5,8 @@ import CurriculumPage from "./pages/CurriculumPage";
 import TrainingDashboardPage from "./pages/TrainingDashboardPage";
 import CurriculumBuilderPage from "./pages/CurriculumBuilderPage";
 import CurriculaPage from "./pages/CurriculaPage";
+import EnvironmentsPage from "./pages/EnvironmentsPage";
+import PlatformerEnvironmentEditorPage from "./pages/PlatformerEnvironmentEditorPage";
 
 function App() {
     return (
@@ -34,6 +36,16 @@ function App() {
                 <Route
                     path="/curricula/:curriculumId/runs/:runId"
                     element={<TrainingDashboardPage />}
+                />
+
+                <Route
+                    path="/environments"
+                    element={<EnvironmentsPage />}
+                />
+
+                <Route
+                    path="/environments/:environmentId/edit"
+                    element={<PlatformerEnvironmentEditorPage />}
                 />
 
             </Route>

@@ -1,0 +1,168 @@
+.platformer-grid-editor {
+    display: flex;
+    flex-direction: column;
+
+    gap: 14px;
+}
+
+.platformer-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+}
+
+.platformer-tool {
+    padding: 9px 13px;
+
+    color: #adb6c1;
+    background: #131820;
+
+    border: 1px solid #303741;
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+
+    cursor: pointer;
+}
+
+.platformer-tool:hover {
+    color: #ffffff;
+
+    background: #181e26;
+    border-color: #46505c;
+}
+
+.platformer-tool.active {
+    color: #111308;
+    background: #e7ff60;
+
+    border-color: #e7ff60;
+}
+
+.platformer-grid {
+    position: relative;
+
+    width: 100%;
+
+    overflow: hidden;
+
+    background-color: #0b0f13;
+
+    background-image:
+        linear-gradient(
+            to right,
+            #222932 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            to top,
+            #222932 1px,
+            transparent 1px
+        );
+
+    background-size:
+        calc(100% / var(--grid-columns))
+        calc(100% / var(--grid-rows));
+
+    border: 1px solid #343c46;
+    border-radius: 10px;
+
+    touch-action: none;
+    user-select: none;
+}
+
+.platformer-grid.tool-platform {
+    cursor: crosshair;
+}
+
+.platformer-grid.tool-spawn,
+.platformer-grid.tool-goal {
+    cursor: cell;
+}
+
+.platformer-grid.tool-erase {
+    cursor: not-allowed;
+}
+
+.platformer-platform {
+    position: absolute;
+
+    z-index: 2;
+
+    box-sizing: border-box;
+
+    background: #4b5968;
+
+    border: 1px solid #768596;
+
+    pointer-events: none;
+}
+
+.platformer-platform.platform-preview {
+    z-index: 3;
+
+    opacity: 0.55;
+
+    background: #e7ff60;
+
+    border-color: #e7ff60;
+}
+
+.platformer-marker {
+    position: absolute;
+
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+
+    border-radius: 50%;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    transform: translate(
+        -50%,
+        50%
+    );
+
+    pointer-events: none;
+}
+
+.spawn-marker {
+    color: #111308;
+    background: #7fe6a2;
+
+    border: 2px solid #b8f7cc;
+}
+
+.goal-marker {
+    color: #111308;
+    background: #e7ff60;
+
+    border: 2px solid #f2ffae;
+}
+
+.platformer-editor-status {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 20px;
+
+    color: #747f8d;
+
+    font-size: 12px;
+}
+
+.platformer-editor-status strong {
+    color: #cfd5dc;
+
+    font-weight: 650;
+}

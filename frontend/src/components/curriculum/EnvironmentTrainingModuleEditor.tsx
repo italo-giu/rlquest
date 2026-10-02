@@ -4,31 +4,18 @@ import type {
     EnvironmentTrainingModule
 } from "../../types/Curriculum";
 
-import NumberField
-    from "../training/config/NumberField";
-
-import RewardEditor
-    from "../training/config/RewardEditor";
-
-import Td3Editor
-    from "../training/config/Td3Editor";
-
+import NumberField from "../training/config/NumberField";
+import RewardEditor from "../training/config/RewardEditor";
+import Td3Editor from "../training/config/Td3Editor";
 
 type Props = {
-
     index: number;
-
-    module:
-        EnvironmentTrainingModule;
-
+    module: EnvironmentTrainingModule;
     onChange: (
-        module:
-            EnvironmentTrainingModule
+        module: EnvironmentTrainingModule
     ) => void;
-
     onRemove: () => void;
 };
-
 
 function EnvironmentTrainingModuleEditor({
     index,
@@ -36,24 +23,17 @@ function EnvironmentTrainingModuleEditor({
     onChange,
     onRemove
 }: Props) {
-
     const [expanded, setExpanded] =
         useState(true);
 
-
     return (
         <section className="training-module">
-
-
             <header className="training-module-header">
-
                 <div className="training-module-number">
                     {String(index + 1).padStart(2, "0")}
                 </div>
 
-
                 <div className="training-module-heading">
-
                     <span>
                         ENVIRONMENT TRAINING
                     </span>
@@ -61,12 +41,9 @@ function EnvironmentTrainingModuleEditor({
                     <h2>
                         {module.environment}
                     </h2>
-
                 </div>
 
-
                 <div className="training-module-actions">
-
                     <button
                         type="button"
                         onClick={() =>
@@ -80,21 +57,16 @@ function EnvironmentTrainingModuleEditor({
                             : "Configure"}
                     </button>
 
-
                     <button
                         type="button"
                         onClick={onRemove}
                     >
                         Remove
                     </button>
-
                 </div>
-
             </header>
 
-
             <div className="training-module-summary">
-
                 <Summary
                     label="Max episodes"
                     value={
@@ -134,100 +106,94 @@ function EnvironmentTrainingModuleEditor({
                         `${module.monitoring.evaluationIntervalEpisodes} episodes`
                     }
                 />
-
             </div>
 
-
             {expanded && (
-
                 <div className="training-module-body">
+                    <ModuleSection title="Environment">
+                        <div className="configuration-field-grid">
+                            <EnvironmentDetail
+                                label="Environment"
+                                value={module.environment}
+                            />
 
+                            <EnvironmentDetail
+                                label="Version"
+                                value={`v${module.environmentVersion}`}
+                            />
 
-                    <ModuleSection
-                        title="Environment"
-                    >
-
-                        <label className="configuration-field">
-
-                            <span>
-                                Environment
-                            </span>
-
-                            <select
+                            <EnvironmentDetail
+                                label="Type"
                                 value={
-                                    module.environment
+                                    formatEnvironmentType(
+                                        module.environmentType
+                                    )
                                 }
-                                onChange={(event) => {
+                            />
 
-                                    onChange({
-                                        ...module,
-
-                                        environment:
-                                            event.target.value
-                                    });
-
-                                }}
-                            >
-
-                                <option value="First Gap">
-                                    First Gap
-                                </option>
-
-                            </select>
-
-                        </label>
-
+                            <EnvironmentDetail
+                                label="Environment ID"
+                                value={
+                                    String(
+                                        module.environmentId
+                                    )
+                                }
+                            />
+                        </div>
                     </ModuleSection>
 
-
-                    <ModuleSection
-                        title="Reward function"
-                    >
-
+                    <ModuleSection title="Reward function">
                         <RewardEditor
-                            value={
-                                module.rewards
-                            }
-                            onChange={(rewards) => {
-
+                            value={module.rewards}
+                            onChange={rewards => {
                                 onChange({
                                     ...module,
                                     rewards
                                 });
-
                             }}
                         />
-
                     </ModuleSection>
 
-
-                    <ModuleSection
-                        title="Training"
-                    >
-
+                    <ModuleSection title="Training">
                         <Td3Editor
-                            value={
-                                module.training
-                            }
-                            onChange={(training) => {
-
+                            value={module.training}
+                            onChange={training => {
                                 onChange({
                                     ...module,
                                     training
                                 });
-
                             }}
                         />
 
+                        <div className="configuration-field-grid">
+                            <NumberField
+                                label="Maximum episode steps"
+                                value={
+                                    module
+                                        .training
+                                        .maxEpisodeSteps
+                                }
+                                min={1}
+                                step={1}
+                                hint={
+                                    "Maximum number of environment steps allowed in one training episode."
+                                }
+                                onChange={maxEpisodeSteps => {
+                                    onChange({
+                                        ...module,
+
+                                        training: {
+                                            ...module.training,
+                                            maxEpisodeSteps
+                                        }
+                                    });
+                                }}
+                            />
+                        </div>
                     </ModuleSection>
 
-
-                    <ModuleSection
-                        title="Monitoring"
-                    >
-
+                    <ModuleSection title="Monitoring">
                         <div className="configuration-field-grid">
-
                             <NumberField
                                 label="Evaluate every"
                                 value={
@@ -235,25 +201,24 @@ function EnvironmentTrainingModuleEditor({
                                         .monitoring
                                         .evaluationIntervalEpisodes
                                 }
-                                min={0}
+                                min={1}
                                 step={1}
-                                onChange={(
-                                    evaluationIntervalEpisodes
-                                ) => {
+                                hint={
+                                    "Number of training episodes between evaluations."
+                                }
+                                onChange={
+                                    evaluationIntervalEpisodes => {
+                                        onChange({
+                                            ...module,
 
-                                    onChange({
-                                        ...module,
-
-                                        monitoring: {
-                                            ...module.monitoring,
-
-                                            evaluationIntervalEpisodes
-                                        }
-                                    });
-
-                                }}
+                                            monitoring: {
+                                                ...module.monitoring,
+                                                evaluationIntervalEpisodes
+                                            }
+                                        });
+                                    }
+                                }
                             />
-
 
                             <NumberField
                                 label="Evaluation FPS"
@@ -264,35 +229,22 @@ function EnvironmentTrainingModuleEditor({
                                 }
                                 min={1}
                                 step={1}
-                                onChange={(
-                                    framesPerSecond
-                                ) => {
-
+                                onChange={framesPerSecond => {
                                     onChange({
                                         ...module,
 
                                         monitoring: {
                                             ...module.monitoring,
-
                                             framesPerSecond
                                         }
                                     });
-
                                 }}
                             />
-
                         </div>
-
                     </ModuleSection>
 
-
-                    <ModuleSection
-                        title="Completion"
-                    >
-
+                    <ModuleSection title="Completion">
                         <div className="configuration-field-grid">
-
-
                             <NumberField
                                 label="Required success rate"
                                 value={
@@ -306,23 +258,19 @@ function EnvironmentTrainingModuleEditor({
                                 hint={
                                     "0.90 means 90% evaluation success."
                                 }
-                                onChange={(
-                                    successRateThreshold
-                                ) => {
+                                onChange={
+                                    successRateThreshold => {
+                                        onChange({
+                                            ...module,
 
-                                    onChange({
-                                        ...module,
-
-                                        completion: {
-                                            ...module.completion,
-
-                                            successRateThreshold
-                                        }
-                                    });
-
-                                }}
+                                            completion: {
+                                                ...module.completion,
+                                                successRateThreshold
+                                            }
+                                        });
+                                    }
+                                }
                             />
-
 
                             <NumberField
                                 label="Evaluation episodes"
@@ -333,23 +281,17 @@ function EnvironmentTrainingModuleEditor({
                                 }
                                 min={1}
                                 step={1}
-                                onChange={(
-                                    evaluationEpisodes
-                                ) => {
-
+                                onChange={evaluationEpisodes => {
                                     onChange({
                                         ...module,
 
                                         completion: {
                                             ...module.completion,
-
                                             evaluationEpisodes
                                         }
                                     });
-
                                 }}
                             />
-
 
                             <NumberField
                                 label="Maximum training episodes"
@@ -360,72 +302,61 @@ function EnvironmentTrainingModuleEditor({
                                 }
                                 min={1}
                                 step={1}
-                                onChange={(
-                                    maxTrainingEpisodes
-                                ) => {
+                                hint={
+                                    "Hard limit on how many training episodes this stage may run."
+                                }
+                                onChange={
+                                    maxTrainingEpisodes => {
+                                        onChange({
+                                            ...module,
 
-                                    onChange({
-                                        ...module,
-
-                                        completion: {
-                                            ...module.completion,
-
-                                            maxTrainingEpisodes
-                                        }
-                                    });
-
-                                }}
+                                            completion: {
+                                                ...module.completion,
+                                                maxTrainingEpisodes
+                                            }
+                                        });
+                                    }
+                                }
                             />
-
                         </div>
-
                     </ModuleSection>
-
                 </div>
-
             )}
-
         </section>
     );
 }
-
 
 type ModuleSectionProps = {
     title: string;
     children: React.ReactNode;
 };
 
-
 function ModuleSection({
     title,
     children
 }: ModuleSectionProps) {
-
     return (
         <section className="module-configuration-section">
-
             <h3>
                 {title}
             </h3>
 
             {children}
-
         </section>
     );
 }
 
-
-function Summary({
-    label,
-    value
-}: {
+type EnvironmentDetailProps = {
     label: string;
     value: string;
-}) {
+};
 
+function EnvironmentDetail({
+    label,
+    value
+}: EnvironmentDetailProps) {
     return (
-        <div>
-
+        <div className="configuration-field">
             <span>
                 {label}
             </span>
@@ -433,11 +364,42 @@ function Summary({
             <strong>
                 {value}
             </strong>
-
         </div>
     );
 }
 
+type SummaryProps = {
+    label: string;
+    value: string;
+};
 
-export default
-EnvironmentTrainingModuleEditor;
+function Summary({
+    label,
+    value
+}: SummaryProps) {
+    return (
+        <div>
+            <span>
+                {label}
+            </span>
+
+            <strong>
+                {value}
+            </strong>
+        </div>
+    );
+}
+
+function formatEnvironmentType(
+    type: string
+): string {
+    switch (type) {
+        case "PLATFORMER":
+            return "Platformer";
+
+        default:
+            return type;
+    }
+}
+
+export default EnvironmentTrainingModuleEditor;

@@ -46,6 +46,7 @@ type CurriculumStageDto = {
         policyNoise: number;
         noiseClip: number;
         policyDelay: number;
+        maxEpisodeSteps: number;
     };
 
     evaluationConfig: {
