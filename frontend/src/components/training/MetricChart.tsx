@@ -15,17 +15,19 @@ type MetricChartProps = {
     data: EpisodeMetricsPoint[];
     metric: MetricKey;
     title: string;
+    onSelect?: (point: EpisodeMetricsPoint) => void;
 };
 
 function MetricChart({
     data,
     metric,
-    title
+    title,
+    onSelect
 }: MetricChartProps) {
 
-    const chartData = data.map((point) => {
+    const chartData = data.map((point, index) => {
 
-        let value = point[metric];
+        let value = point[metric] ?? null;
 
         if (
             value !== null &&
@@ -38,8 +40,10 @@ function MetricChart({
         }
 
         return {
-            episode: point.episode,
-            value
+            index: index + 1,
+            episode: `Stage ${point.stageIndex} · Episode ${point.episode}`,
+            value,
+            point
         };
     });
 
@@ -56,7 +60,10 @@ function MetricChart({
                     width="100%"
                     height="100%"
                 >
-                    <LineChart data={chartData}>
+                    <LineChart data={chartData} onClick={(state) => {
+                        const selected = state?.activeTooltipIndex;
+                        if (typeof selected === "number") onSelect?.(data[selected]);
+                    }} style={{ cursor: onSelect ? "pointer" : "default" }}>
 
                         <CartesianGrid
                             stroke="#262a30"
@@ -64,7 +71,7 @@ function MetricChart({
                         />
 
                         <XAxis
-                            dataKey="episode"
+                            dataKey="index"
                             stroke="#727984"
                             tickLine={false}
                         />
@@ -74,7 +81,9 @@ function MetricChart({
                             tickLine={false}
                         />
 
-                        <Tooltip />
+                        <Tooltip labelFormatter={(_label, payload) =>
+                            (payload?.[0]?.payload?.episode as string | undefined) ?? "Episode"
+                        } />
 
                         <Line
                             dataKey="value"
@@ -82,6 +91,7 @@ function MetricChart({
                             stroke="#e7ff60"
                             strokeWidth={2}
                             dot={false}
+                            activeDot={{ r: 6 }}
                             isAnimationActive={false}
                         />
 

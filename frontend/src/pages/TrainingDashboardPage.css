@@ -235,6 +235,62 @@
     margin-bottom: 40px;
 }
 
+.episode-replay-section { margin: 0 0 40px; scroll-margin-top: 20px; }
+.live-environment { min-width: 0; }
+.live-environment > span { display: block; color: #999fa8; font-size: 11px; padding: 8px 0; }
+.episode-location-results { background: #111419; border: 1px solid #25292f;
+    border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.episode-location-results > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.episode-location-results p { color: #999fa8; font-size: 12px; margin: 8px 0; }
+.episode-location-results button { color: #f1f2f3; background: #20252b;
+    border: 1px solid #343a42; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+.episode-location-list { display: flex; gap: 8px; overflow-x: auto; padding: 3px 0 6px; }
+.episode-location-list button { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.episode-location-list span { color: #999fa8; font-size: 11px; }
+.episode-replay-section > .section-heading { align-items: center; gap: 16px; }
+.episode-replay-section select, .episode-speed select {
+    background: #16191e; color: #f1f2f3; border: 1px solid #30353c;
+    border-radius: 6px; padding: 8px;
+}
+.episode-replay-placeholder {
+    min-height: 220px; display: grid; place-items: center; padding: 24px;
+    border: 1px solid #25292f; border-radius: 10px; color: #999fa8;
+    background: #111419; text-align: center;
+}
+.episode-player { background: #111419; border: 1px solid #25292f; border-radius: 10px; overflow: hidden; }
+.episode-player-header { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; }
+.episode-player-header div { display: flex; flex-direction: column; gap: 4px; }
+.episode-player-header span { color: #999fa8; font-size: 12px; }
+.episode-player-screen { background: #0d1014; }
+.episode-player-screen .platformer-viewer { height: auto; aspect-ratio: 9 / 4; max-height: 680px; border-radius: 0; }
+.episode-player-controls { padding: 12px 18px; }
+.episode-timeline { position: relative; margin: 6px 0 12px; }
+.episode-timeline input { width: 100%; margin: 0; accent-color: #e7ff60; cursor: pointer; position: relative; z-index: 2; }
+.episode-event-marks { position: absolute; inset: 9px 5px auto; height: 7px; pointer-events: none; }
+.episode-event-marks span { position: absolute; width: 3px; height: 7px; background: #ff805e; }
+.episode-timeline-preview {
+    position: absolute; z-index: 4; bottom: 30px; width: 180px;
+    transform: translateX(-50%); background: #111419; border: 1px solid #555b64;
+    border-radius: 6px; padding: 3px; pointer-events: none; box-shadow: 0 8px 20px #0009;
+}
+.episode-timeline-preview .platformer-viewer { height: 80px; border-radius: 3px; }
+.episode-timeline-preview span { display: block; font-size: 11px; text-align: center; padding: 3px; }
+.episode-player-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; }
+.episode-player-toolbar button, .episode-replay-details button {
+    color: #f1f2f3; background: #20252b; border: 1px solid #343a42;
+    border-radius: 6px; padding: 7px 10px; cursor: pointer;
+}
+.episode-player-toolbar button:disabled, .episode-replay-details button:disabled { opacity: .5; cursor: default; }
+.episode-toolbar-spacer { flex: 1; }
+.episode-speed { display: flex; align-items: center; gap: 6px; }
+.episode-speed select { padding: 5px; }
+.episode-replay-details { padding: 12px 18px; border-top: 1px solid #25292f;
+    display: flex; gap: 15px; flex-wrap: wrap; align-items: center; font-size: 12px; color: #aab0b9; }
+.episode-replay-details button { margin-left: auto; }
+.episode-player:fullscreen { display: flex; flex-direction: column; background: #0d1014; }
+.episode-player:fullscreen .episode-player-screen { flex: 1; display: grid; place-items: center; min-height: 0; }
+.episode-player:fullscreen .episode-player-screen .platformer-viewer { width: min(100%, 1600px); max-height: 100%; }
+
 
 .graphs-grid {
     display: grid;
@@ -385,6 +441,8 @@
 
 
 @media (max-width: 950px) {
+
+    .episode-replay-section > .section-heading { flex-direction: column; align-items: stretch; }
 
     .training-main-grid,
     .graphs-grid {

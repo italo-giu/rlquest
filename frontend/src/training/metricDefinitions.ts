@@ -8,7 +8,13 @@ export type MetricKey =
     | "criticLoss"
     | "actorLoss"
     | "replaySize"
-    | "totalSteps";
+    | "totalSteps"
+    | "jumps"
+    | "directionChanges"
+    | "airborneDuration"
+    | "idleSteps"
+    | "pathLength"
+    | "longestNoProgressSteps";
 
 export type MetricDefinition = {
     key: MetricKey;
@@ -44,6 +50,12 @@ export const METRICS: MetricDefinition[] = [
         label: "Episode Duration",
         unit: "s"
     },
+    { key: "jumps", label: "Jumps" },
+    { key: "directionChanges", label: "Direction Changes" },
+    { key: "airborneDuration", label: "Airborne Time", unit: "s" },
+    { key: "idleSteps", label: "Idle Steps" },
+    { key: "pathLength", label: "Distance Travelled" },
+    { key: "longestNoProgressSteps", label: "Longest Time Without Progress", unit: "steps" },
     {
     key: "criticLoss",
     label: "Critic Loss"

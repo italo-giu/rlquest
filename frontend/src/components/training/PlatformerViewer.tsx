@@ -11,12 +11,19 @@ const PIXELS_PER_UNIT = 35;
 type PlatformerViewerProps = {
     level: LevelView;
     frame: SimulationFrame | null;
+    zoom?: number;
+    onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
+    onWorldClick?: (x: number, y: number) => void;
 };
 
-function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
+function PlatformerViewer({ level, frame, zoom = 1, onCanvasReady, onWorldClick }: PlatformerViewerProps) {
     const containerRef = useRef<HTMLDivElement>(null);
 
     const frameRef = useRef<SimulationFrame | null>(frame);
+    const zoomRef = useRef(zoom);
+    const canvasReadyRef = useRef(onCanvasReady);
+    zoomRef.current = zoom;
+    canvasReadyRef.current = onCanvasReady;
 
     useEffect(() => {
         frameRef.current = frame;
@@ -44,6 +51,7 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
 
             app = newApp;
             currentContainer.appendChild(newApp.canvas);
+            canvasReadyRef.current?.(newApp.canvas);
 
             for (const platform of level.platforms) {
                 const graphic = new Graphics();
@@ -91,6 +99,18 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
 
             newApp.ticker.add(() => {
                 const currentFrame = frameRef.current;
+                const currentZoom = zoomRef.current;
+                newApp.stage.scale.set(currentZoom);
+                if (currentZoom > 1 && currentFrame) {
+                    newApp.stage.pivot.set(
+                        worldToScreenX(currentFrame.agentX),
+                        worldToScreenY(currentFrame.agentY)
+                    );
+                    newApp.stage.position.set(VIEW_WIDTH / 2, VIEW_HEIGHT / 2);
+                } else {
+                    newApp.stage.pivot.set(0, 0);
+                    newApp.stage.position.set(0, 0);
+                }
 
                 if (currentFrame === null) {
                     agentGraphic.visible = false;
@@ -118,6 +138,7 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
 
         return () => {
             disposed = true;
+            canvasReadyRef.current?.(null);
 
             if (app !== null) {
                 app.destroy({ removeView: true }, { children: true });
@@ -126,7 +147,18 @@ function PlatformerViewer({ level, frame }: PlatformerViewerProps) {
         };
     }, [level]);
 
-    return <div ref={containerRef} className="platformer-viewer" />;
+    return <div ref={containerRef} className="platformer-viewer"
+        style={{ cursor: onWorldClick ? "crosshair" : undefined }}
+        onClick={event => {
+            if (!onWorldClick) return;
+            const canvas = event.currentTarget.querySelector("canvas");
+            if (!canvas) return;
+            const bounds = canvas.getBoundingClientRect();
+            const screenX = (event.clientX - bounds.left) / bounds.width * VIEW_WIDTH;
+            const screenY = (event.clientY - bounds.top) / bounds.height * VIEW_HEIGHT;
+            onWorldClick(screenX / PIXELS_PER_UNIT,
+                (VIEW_HEIGHT - screenY) / PIXELS_PER_UNIT);
+        }} />;
 }
 
 function drawSensors(graphic: Graphics, frame: SimulationFrame): void {

@@ -23,6 +23,7 @@ export type TrainingSocketMessage =
 export type EpisodeMetricsPoint =
     EpisodeMetrics & {
         episode: number;
+        stageIndex: number;
     };
 
 
@@ -61,6 +62,13 @@ export type EpisodeMetrics = {
 
     replaySize: number;
     totalSteps: number;
+    jumps?: number;
+    directionChanges?: number;
+    airborneDuration?: number;
+    idleSteps?: number;
+    pathLength?: number;
+    longestNoProgressSteps?: number;
+    rewardComponents?: Record<string, number>;
 };
 
 

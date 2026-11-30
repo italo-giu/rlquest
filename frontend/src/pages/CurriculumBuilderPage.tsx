@@ -359,6 +359,7 @@ function CurriculumBuilderPage() {
     async function startCurriculum() {
         if (
             startingTraining
+            || curriculum === null
             || curriculum.modelId === null
             || modules.length === 0
         ) {

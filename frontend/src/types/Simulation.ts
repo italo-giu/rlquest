@@ -43,3 +43,16 @@ export type SimulationFrame = {
 
     sensors?: SensorView[];
 };
+
+export type RecordedFrame = SimulationFrame & {
+    action: number[] | null;
+    reward: number;
+    progress: number;
+    goalDistance: number;
+    events: string[];
+};
+
+export type EpisodeReplay = {
+    level: LevelView;
+    frames: RecordedFrame[];
+};
