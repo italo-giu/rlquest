@@ -4,8 +4,14 @@ import {
 } from "react";
 
 import {
+    useNavigate,
     useParams
 } from "react-router-dom";
+
+import {
+    createTrainingRun,
+    startTrainingRun
+} from "../services/trainingRuns";
 
 import EnvironmentTrainingModuleEditor
     from "../components/curriculum/EnvironmentTrainingModuleEditor";
@@ -42,15 +48,13 @@ import "./CurriculumBuilderPage.css";
 
 function CurriculumBuilderPage() {
     const { curriculumId } = useParams();
+    const navigate = useNavigate();
+    
+    const [curriculum, setCurriculum] = useState<CurriculumSummary | null>(null);
 
-    const [curriculum, setCurriculum] =
-        useState<CurriculumSummary | null>(null);
+    const [modules, setModules] = useState<EnvironmentTrainingModule[]>([]);
 
-    const [modules, setModules] =
-        useState<EnvironmentTrainingModule[]>([]);
-
-    const [environments, setEnvironments] =
-        useState<EnvironmentSummary[]>([]);
+    const [environments, setEnvironments] = useState<EnvironmentSummary[]>([]);
 
     const [
         selectedEnvironmentId,
@@ -74,6 +78,9 @@ function CurriculumBuilderPage() {
 
     const parsedCurriculumId =
         Number(curriculumId);
+
+
+    const [startingTraining, setStartingTraining] = useState(false);
 
     useEffect(() => {
         if (
@@ -349,6 +356,45 @@ function CurriculumBuilderPage() {
         setCurriculum(updated);
     }
 
+    async function startCurriculum() {
+        if (
+            startingTraining
+            || curriculum.modelId === null
+            || modules.length === 0
+        ) {
+            return;
+        }
+
+        if (dirtyStageIds.size > 0) {
+            setError(
+                "Save all training stage changes before starting the curriculum."
+            );
+            return;
+        }
+
+        setStartingTraining(true);
+        setError(null);
+
+        try {
+            const run = await createTrainingRun(
+                parsedCurriculumId
+            );
+
+            await startTrainingRun(run.id);
+
+            navigate(`/runs/${run.id}`);
+        } catch (startError) {
+            setError(
+                getErrorMessage(
+                    startError,
+                    "Could not start curriculum."
+                )
+            );
+        } finally {
+            setStartingTraining(false);
+        }
+    }
+
     if (loading) {
         return (
             <div className="curriculum-builder">
@@ -588,16 +634,23 @@ function CurriculumBuilderPage() {
                         : "training stages"}
                 </div>
 
-                <button
-                    type="button"
-                    className="start-training-button"
-                    disabled={
-                        curriculum.modelId === null
-                        || modules.length === 0
-                    }
-                >
-                    Start Curriculum →
-                </button>
+                    <button
+                        type="button"
+                        className="start-training-button"
+                        disabled={
+                            startingTraining
+                            || curriculum.modelId === null
+                            || modules.length === 0
+                            || dirtyStageIds.size > 0
+                        }
+                        onClick={() => {
+                            void startCurriculum();
+                        }}
+                    >
+                        {startingTraining
+                            ? "Starting..."
+                            : "Start Curriculum →"}
+                    </button>
             </footer>
         </div>
     );

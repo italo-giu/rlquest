@@ -22,4 +22,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-.zip
+*.zip
+
+# Generated RL training artifacts
+/data/checkpoints/

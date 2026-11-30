@@ -6,17 +6,8 @@ from collections import deque
 import numpy as np
 
 from agents.replay_buffer import ReplayBuffer
-from agents.td3 import (
-    TD3Agent,
-    TrainingStats
-)
-from environment.levels.registry import (
-    get_level
-)
-from environment.platformer_env import (
-    FIXED_DT,
-    PlatformerEnv
-)
+from agents.td3 import TD3Agent, TrainingStats
+from environment.platformer_env import FIXED_DT, PlatformerEnv
 from protocol import (
     emit,
     episode_completed_message,
@@ -25,7 +16,7 @@ from protocol import (
     simulation_frame_message
 )
 
-from .config import RunConfig
+from .config import RunConfig, StageConfig
 
 
 ROLLING_SUCCESS_WINDOW = 100
@@ -33,147 +24,347 @@ ROLLING_SUCCESS_WINDOW = 100
 
 class TrainingRunner:
 
-    def __init__(
-        self,
-        config: RunConfig
-    ) -> None:
-
+    def __init__(self, config: RunConfig) -> None:
         self.config = config
 
-        self.level = get_level(
-            config.environment
-        )
-
-        self.env = PlatformerEnv(
-            self.level,
-            reward_config=config.rewards
-        )
-
-        self.evaluation_env = PlatformerEnv(
-            self.level,
-            reward_config=config.rewards
-        )
-
-        state_dim = int(
-            self.env.observation_space.shape[0]
-        )
-
-        action_low = np.asarray(
-            self.env.action_space.low,
-            dtype=np.float32
-        )
-
-        action_high = np.asarray(
-            self.env.action_space.high,
-            dtype=np.float32
-        )
-
-        self.agent = TD3Agent(
-            state_dim=state_dim,
-            action_low=action_low,
-            action_high=action_high,
-            config=config.td3,
-            seed=config.seed
-        )
-
-        self.env.action_space.seed(
-            config.seed
-        )
-
-        self.evaluation_env.action_space.seed(
-            config.seed + 1
-        )
-
-        self.replay_buffer = ReplayBuffer(
-            capacity=(
-                config.td3.replay_capacity
-            ),
-            state_dim=state_dim,
-            action_dim=int(
-                self.env.action_space.shape[0]
-            ),
-            seed=config.seed
-        )
+        self.agent: TD3Agent | None = None
+        self.replay_buffer: ReplayBuffer | None = None
 
         self.total_steps = 0
+        self.stage_steps = 0
+
         self.cumulative_successes = 0
 
-        self.recent_successes: deque[int] = (
-            deque(
-                maxlen=ROLLING_SUCCESS_WINDOW
-            )
+        self.recent_successes: deque[int] = deque(
+            maxlen=ROLLING_SUCCESS_WINDOW
         )
 
     def run(self) -> None:
-
-        emit(
-            level_message(
-                self.config.run_id,
-                self.level
-            )
+        self.config.checkpoint_directory.mkdir(
+            parents=True,
+            exist_ok=True
         )
 
-        run_start_time = (
-            time.perf_counter()
+        run_start_time = time.perf_counter()
+
+        log(
+            f"Starting TD3 run {self.config.run_id} "
+            f"with {len(self.config.stages)} curriculum stage(s)"
+        )
+
+        for stage_number, stage in enumerate(
+            self.config.stages,
+            start=1
+        ):
+            self._run_stage(
+                stage=stage,
+                stage_number=stage_number,
+                total_stages=len(self.config.stages),
+                run_start_time=run_start_time
+            )
+
+        if self.agent is None:
+            raise RuntimeError(
+                "Training run completed without creating an agent"
+            )
+
+        final_checkpoint = (
+            self.config.checkpoint_directory
+            / "final.pt"
+        )
+
+        self.agent.save_checkpoint(
+            final_checkpoint
         )
 
         log(
-            f"Starting TD3 run "
-            f"{self.config.run_id} "
-            f"on {self.level.name} "
-            f"for {self.config.episodes} "
-            f"episodes using "
-            f"{self.agent.device}"
+            f"Saved final checkpoint to {final_checkpoint}"
         )
 
+    def _run_stage(
+        self,
+        stage: StageConfig,
+        stage_number: int,
+        total_stages: int,
+        run_start_time: float
+    ) -> None:
+        env = self._create_environment(stage)
+        evaluation_env = self._create_environment(stage)
+
         try:
+            self._validate_environment(
+                stage,
+                env
+            )
+
+            self._prepare_agent(
+                stage,
+                env
+            )
+
+            self._prepare_stage_state(
+                stage,
+                env
+            )
+
+            emit(
+                level_message(
+                    self.config.run_id,
+                    stage.level
+                )
+            )
+
+            log(
+                f"Starting stage "
+                f"{stage_number}/{total_stages}: "
+                f"{stage.name} "
+                f"(max "
+                f"{stage.completion.max_training_episodes} "
+                f"episodes)"
+            )
+
+            completed = False
 
             for episode in range(
                 1,
-                self.config.episodes + 1
+                stage.completion.max_training_episodes + 1
             ):
-
-                metrics = (
-                    self._run_training_episode(
-                        episode
-                    )
+                metrics = self._run_training_episode(
+                    stage,
+                    env,
+                    episode
                 )
 
                 self._emit_episode_result(
+                    stage=stage,
+                    stage_number=stage_number,
+                    total_stages=total_stages,
                     episode=episode,
                     run_start_time=run_start_time,
                     **metrics
                 )
 
-                interval = (
-                    self.config
-                    .visualization
-                    .evaluation_interval_episodes
+                should_evaluate = (
+                    episode
+                    % stage.evaluation.interval_episodes
+                    == 0
+                    or episode
+                    == stage.completion.max_training_episodes
+                )
+
+                if not should_evaluate:
+                    continue
+
+                success_rate = self._evaluate_stage(
+                    stage=stage,
+                    env=evaluation_env,
+                    training_episode=episode
+                )
+
+                log(
+                    f"Stage {stage_number} evaluation "
+                    f"after episode {episode}: "
+                    f"success_rate={success_rate:.2%} "
+                    f"target={stage.completion.threshold:.2%}"
                 )
 
                 if (
-                    interval > 0
-                    and episode % interval == 0
+                    success_rate
+                    >= stage.completion.threshold
                 ):
-                    self._run_visual_evaluation(
-                        episode
-                    )
+                    completed = True
+                    break
+
+            if self.agent is None:
+                raise RuntimeError(
+                    "Agent was not initialized"
+                )
+
+            if completed:
+                checkpoint_name = (
+                    f"stage-{stage_number}-final.pt"
+                )
+            else:
+                checkpoint_name = (
+                    f"stage-{stage_number}-failed.pt"
+                )
+
+            checkpoint_path = (
+                self.config.checkpoint_directory
+                / checkpoint_name
+            )
+
+            self.agent.save_checkpoint(
+                checkpoint_path
+            )
+
+            log(
+                f"Saved stage checkpoint to "
+                f"{checkpoint_path}"
+            )
+
+            if not completed:
+                raise RuntimeError(
+                    f"Stage {stage_number} "
+                    f"'{stage.name}' did not reach "
+                    f"the required success rate of "
+                    f"{stage.completion.threshold:.2%} "
+                    f"within "
+                    f"{stage.completion.max_training_episodes} "
+                    f"episodes"
+                )
+
+            log(
+                f"Completed stage "
+                f"{stage_number}/{total_stages}: "
+                f"{stage.name}"
+            )
 
         finally:
-            self.env.close()
-            self.evaluation_env.close()
+            env.close()
+            evaluation_env.close()
+
+    def _create_environment(
+        self,
+        stage: StageConfig
+    ) -> PlatformerEnv:
+        return PlatformerEnv(
+            stage.level,
+            reward_config=stage.rewards,
+            max_episode_steps=stage.max_episode_steps
+        )
+
+    def _validate_environment(
+        self,
+        stage: StageConfig,
+        env: PlatformerEnv
+    ) -> None:
+        observation_size = int(
+            env.observation_space.shape[0]
+        )
+
+        action_size = int(
+            env.action_space.shape[0]
+        )
+
+        if (
+            observation_size
+            != self.config.model.observation_size
+        ):
+            raise ValueError(
+                f"Stage '{stage.name}' has observation "
+                f"size {observation_size}, but model "
+                f"{self.config.model.model_id} expects "
+                f"{self.config.model.observation_size}"
+            )
+
+        if (
+            action_size
+            != self.config.model.action_size
+        ):
+            raise ValueError(
+                f"Stage '{stage.name}' has action size "
+                f"{action_size}, but model "
+                f"{self.config.model.model_id} expects "
+                f"{self.config.model.action_size}"
+            )
+
+        if self.agent is None:
+            return
+
+        if not np.array_equal(
+            env.action_space.low,
+            self.agent.action_low
+        ):
+            raise ValueError(
+                "Stage action lower bounds do not match "
+                "the existing model"
+            )
+
+        if not np.array_equal(
+            env.action_space.high,
+            self.agent.action_high
+        ):
+            raise ValueError(
+                "Stage action upper bounds do not match "
+                "the existing model"
+            )
+
+    def _prepare_agent(
+        self,
+        stage: StageConfig,
+        env: PlatformerEnv
+    ) -> None:
+        if self.agent is None:
+            self.agent = TD3Agent(
+                state_dim=(
+                    self.config.model.observation_size
+                ),
+                action_low=np.asarray(
+                    env.action_space.low,
+                    dtype=np.float32
+                ),
+                action_high=np.asarray(
+                    env.action_space.high,
+                    dtype=np.float32
+                ),
+                config=stage.td3,
+                seed=self.config.seed
+            )
+
+            return
+
+        self.agent.reconfigure(
+            stage.td3
+        )
+
+    def _prepare_stage_state(
+        self,
+        stage: StageConfig,
+        env: PlatformerEnv
+    ) -> None:
+        self.replay_buffer = ReplayBuffer(
+            capacity=stage.td3.replay_capacity,
+            state_dim=(
+                self.config.model.observation_size
+            ),
+            action_dim=int(
+                env.action_space.shape[0]
+            ),
+            seed=(
+                self.config.seed
+                + stage.position
+            )
+        )
+
+        env.action_space.seed(
+            self.config.seed
+            + stage.position * 2
+        )
+
+        self.stage_steps = 0
+        self.cumulative_successes = 0
+        self.recent_successes.clear()
 
     def _run_training_episode(
         self,
+        stage: StageConfig,
+        env: PlatformerEnv,
         episode: int
     ) -> dict:
+        if (
+            self.agent is None
+            or self.replay_buffer is None
+        ):
+            raise RuntimeError(
+                "Stage training state is not initialized"
+            )
 
-        observation, info = (
-            self.env.reset(
-                seed=(
-                    self.config.seed
-                    + episode
-                )
+        observation, info = env.reset(
+            seed=(
+                self.config.seed
+                + stage.position * 100_000
+                + episode
             )
         )
 
@@ -184,10 +375,7 @@ class TrainingRunner:
         total_reward = 0.0
 
         max_progress = info["progress"]
-
-        min_goal_distance = (
-            info["goal_distance"]
-        )
+        min_goal_distance = info["goal_distance"]
 
         critic_losses: list[float] = []
         actor_losses: list[float] = []
@@ -196,26 +384,18 @@ class TrainingRunner:
             not terminated
             and not truncated
         ):
-
-            # First gather diverse experience
-            # with random actions.
             if (
-                self.total_steps
-                < self.config.td3.learning_starts
+                self.stage_steps
+                < stage.td3.learning_starts
             ):
                 action = (
-                    self.env.action_space.sample()
+                    env.action_space.sample()
                 )
-
             else:
-                action = (
-                    self.agent.select_action(
-                        observation,
-                        exploration_noise=(
-                            self.config
-                            .td3
-                            .exploration_noise
-                        )
+                action = self.agent.select_action(
+                    observation,
+                    exploration_noise=(
+                        stage.td3.exploration_noise
                     )
                 )
 
@@ -225,24 +405,22 @@ class TrainingRunner:
                 terminated,
                 truncated,
                 info
-            ) = self.env.step(action)
+            ) = env.step(action)
 
             self.replay_buffer.add(
                 state=observation,
                 action=action,
                 reward=reward,
                 next_state=next_observation,
-
-                # Important:
-                # truncation is NOT a true
-                # terminal MDP state.
                 terminated=terminated
             )
 
             observation = next_observation
 
             self.total_steps += 1
+            self.stage_steps += 1
             step += 1
+
             total_reward += reward
 
             max_progress = max(
@@ -256,13 +434,11 @@ class TrainingRunner:
             )
 
             if (
-                self.total_steps
-                >= self.config.td3.learning_starts
-
+                self.stage_steps
+                >= stage.td3.learning_starts
                 and len(self.replay_buffer)
-                >= self.config.td3.batch_size
+                >= stage.td3.batch_size
             ):
-
                 stats = self.agent.train(
                     self.replay_buffer
                 )
@@ -290,51 +466,36 @@ class TrainingRunner:
         )
 
         return {
-            "steps":
-                step,
-
-            "total_reward":
-                total_reward,
-
-            "success":
-                success,
-
+            "steps": step,
+            "total_reward": total_reward,
+            "success": success,
             "rolling_success_rate":
                 rolling_success_rate,
-
-            "max_progress":
-                max_progress,
-
+            "max_progress": max_progress,
             "min_goal_distance":
                 min_goal_distance,
-
             "end_reason":
                 info["end_reason"],
-
-            "critic_loss":
-                (
-                    sum(critic_losses)
-                    / len(critic_losses)
-                    if critic_losses
-                    else None
-                ),
-
-            "actor_loss":
-                (
-                    sum(actor_losses)
-                    / len(actor_losses)
-                    if actor_losses
-                    else None
-                )
+            "critic_loss": (
+                sum(critic_losses)
+                / len(critic_losses)
+                if critic_losses
+                else None
+            ),
+            "actor_loss": (
+                sum(actor_losses)
+                / len(actor_losses)
+                if actor_losses
+                else None
+            )
         }
 
     @staticmethod
     def _collect_training_stats(
         stats: TrainingStats,
         critic_losses: list[float],
-        actor_losses: list[float],
+        actor_losses: list[float]
     ) -> None:
-
         critic_losses.append(
             stats.critic_loss
         )
@@ -347,6 +508,9 @@ class TrainingRunner:
     def _emit_episode_result(
         self,
         *,
+        stage: StageConfig,
+        stage_number: int,
+        total_stages: int,
         episode: int,
         run_start_time: float,
         steps: int,
@@ -357,8 +521,12 @@ class TrainingRunner:
         min_goal_distance: float,
         end_reason: str | None,
         critic_loss: float | None,
-        actor_loss: float | None,
+        actor_loss: float | None
     ) -> None:
+        if self.replay_buffer is None:
+            raise RuntimeError(
+                "Replay buffer is not initialized"
+            )
 
         elapsed_seconds = int(
             time.perf_counter()
@@ -369,122 +537,126 @@ class TrainingRunner:
             episode_completed_message(
                 run_id=self.config.run_id,
                 episode=episode,
-
-                stage_index=1,
-                total_stages=1,
-                stage_name=self.level.name,
-
-                elapsed_seconds=(
-                    elapsed_seconds
-                ),
-
-                total_reward=(
-                    total_reward
-                ),
-
+                stage_index=stage_number,
+                total_stages=total_stages,
+                stage_name=stage.name,
+                elapsed_seconds=elapsed_seconds,
+                total_reward=total_reward,
                 success=success,
-
                 cumulative_successes=(
                     self.cumulative_successes
                 ),
-
                 rolling_success_rate=(
                     rolling_success_rate
                 ),
-
                 max_progress=max_progress,
-
                 min_goal_distance=(
                     min_goal_distance
                 ),
-
                 episode_duration=(
                     steps * FIXED_DT
                 ),
-
                 end_reason=end_reason,
-
                 critic_loss=critic_loss,
                 actor_loss=actor_loss,
-
                 replay_size=len(
                     self.replay_buffer
                 ),
-
                 total_steps=self.total_steps
             )
         )
 
         log(
-            f"Episode {episode}: "
+            f"Stage {stage_number} "
+            f"episode {episode}: "
             f"{end_reason} "
             f"reward={total_reward:.3f} "
-            f"success_rate="
+            f"training_success_rate="
             f"{rolling_success_rate:.2%} "
-            f"replay="
-            f"{len(self.replay_buffer)}"
+            f"replay={len(self.replay_buffer)}"
         )
 
-    def _run_visual_evaluation(
+    def _evaluate_stage(
         self,
-        episode: int
-    ) -> None:
+        *,
+        stage: StageConfig,
+        env: PlatformerEnv,
+        training_episode: int
+    ) -> float:
+        if self.agent is None:
+            raise RuntimeError(
+                "Agent is not initialized"
+            )
 
-        observation, _ = (
-            self.evaluation_env.reset(
+        successes = 0
+
+        for evaluation_episode in range(
+            1,
+            stage.evaluation.episodes + 1
+        ):
+            observation, info = env.reset(
                 seed=(
                     self.config.seed
                     + 1_000_000
-                    + episode
-                )
-            )
-        )
-
-        terminated = False
-        truncated = False
-        step = 0
-
-        frame_delay = (
-            1.0
-            / self.config
-            .visualization
-            .frames_per_second
-        )
-
-        while (
-            not terminated
-            and not truncated
-        ):
-
-            # No exploration noise here.
-            action = (
-                self.agent.select_action(
-                    observation
+                    + stage.position * 100_000
+                    + training_episode * 1_000
+                    + evaluation_episode
                 )
             )
 
-            (
-                observation,
-                _,
-                terminated,
-                truncated,
-                _
-            ) = self.evaluation_env.step(
-                action
-            )
+            terminated = False
+            truncated = False
+            step = 0
 
-            step += 1
+            while (
+                not terminated
+                and not truncated
+            ):
+                if stage.evaluation.deterministic:
+                    exploration_noise = 0.0
+                else:
+                    exploration_noise = (
+                        stage.td3.exploration_noise
+                    )
 
-            emit(
-                simulation_frame_message(
-                    self.config.run_id,
-                    self.evaluation_env,
+                action = self.agent.select_action(
                     observation,
-                    episode,
-                    step
+                    exploration_noise=exploration_noise
                 )
-            )
 
-            time.sleep(
-                frame_delay
-            )
+                (
+                    observation,
+                    _,
+                    terminated,
+                    truncated,
+                    info
+                ) = env.step(action)
+
+                step += 1
+
+                if (
+                    stage.visualization.enabled
+                    and evaluation_episode == 1
+                ):
+                    emit(
+                        simulation_frame_message(
+                            self.config.run_id,
+                            env,
+                            observation,
+                            training_episode,
+                            step
+                        )
+                    )
+
+                    time.sleep(
+                        1.0
+                        / stage.visualization.frames_per_second
+                    )
+
+            if bool(info["success"]):
+                successes += 1
+
+        return (
+            successes
+            / stage.evaluation.episodes
+        )

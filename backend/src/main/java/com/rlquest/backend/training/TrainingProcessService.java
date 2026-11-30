@@ -1,10 +1,15 @@
 package com.rlquest.backend.training;
 
+import com.rlquest.backend.run.persistence.TrainingRunLifecycleService;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
 @Service
@@ -13,51 +18,62 @@ public class TrainingProcessService {
     private final ObjectMapper objectMapper;
     private final TrainingWebSocketHandler webSocketHandler;
     private final TrainingLiveStateService trainingLiveStateService;
+    private final TrainingRunLifecycleService lifecycleService;
 
-    public TrainingProcessService(ObjectMapper objectMapper, TrainingWebSocketHandler webSocketHandler, TrainingLiveStateService liveStateService) {
+    public TrainingProcessService(
+            ObjectMapper objectMapper,
+            TrainingWebSocketHandler webSocketHandler,
+            TrainingLiveStateService trainingLiveStateService,
+            TrainingRunLifecycleService lifecycleService
+    ) {
         this.objectMapper = objectMapper;
         this.webSocketHandler = webSocketHandler;
-        this.trainingLiveStateService = liveStateService;
+        this.trainingLiveStateService = trainingLiveStateService;
+        this.lifecycleService = lifecycleService;
     }
 
-    /**
-     * Starts the external Python training process.
-     *
-     * <p>The trainer runs independently of the HTTP request thread. Its
-     * standard output is read on a background virtual thread so that training
-     * metrics can be processed while the application remains responsive.</p>
-     */
-    public void startTrainer(TrainerStartCommand command) {
+    public Process startTrainer(TrainerStartCommand command) {
         try {
-            ProcessBuilder processBuilder = new ProcessBuilder("python", "../trainer/main.py");
+            Process process = new ProcessBuilder("python", "../trainer/main.py").start();
 
-            Process process = processBuilder.start();
+            try {
+                sendStartCommand(process, command);
+            } catch (IOException exception) {
+                process.destroyForcibly();
+                throw exception;
+            }
 
-            sendStartCommand(process, command);
-
-            //The training happens in a separate process on a separate thread.
             Thread.startVirtualThread(() -> readTrainerOutput(process, command));
             Thread.startVirtualThread(() -> readTrainerErrors(process));
-        } catch (IOException e) {
-            throw new RuntimeException("Could not start the python trainer", e);
+
+            return process;
+        } catch (IOException exception) {
+            throw new RuntimeException("Could not start the Python trainer", exception);
         }
     }
 
-    /**
-     * Serializes the training configuration as JSON and writes it to
-     * the trainer's standard input.
-     *
-     * @param process the running Python trainer process
-     * @param command the start command with training setup info
-     */
+    public void monitorTrainer(Process process, long runId) {
+        Thread.startVirtualThread(() -> {
+            try {
+                int exitCode = process.waitFor();
+
+                if (exitCode == 0) {
+                    lifecycleService.markCompleted(runId);
+                } else {
+                    lifecycleService.markFailed(runId);
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                lifecycleService.markFailed(runId);
+            }
+        });
+    }
+
     private void sendStartCommand(Process process, TrainerStartCommand command) throws IOException {
         String json = objectMapper.writeValueAsString(command);
 
         BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(
-                        process.getOutputStream(),
-                        StandardCharsets.UTF_8
-                )
+                new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)
         );
 
         writer.write(json);
@@ -65,23 +81,27 @@ public class TrainingProcessService {
         writer.flush();
     }
 
-    /**
-     * Continuously reads JSON training events emitted by the Python process
-     *
-     * <p>The trainer writes one JSON object per line to standard output.
-     * Jackson is used to deserialize those messages into Java objects.</p>
-     *
-     * @param process the running Python trainer process
-     */
     private void readTrainerOutput(Process process, TrainerStartCommand command) {
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream()))
-        ) {
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8)
+        )) {
             String line;
 
             while ((line = reader.readLine()) != null) {
-                JsonNode message = objectMapper.readTree(line);
-                validateRunId(message, command);
+                JsonNode message;
+
+                try {
+                    message = objectMapper.readTree(line);
+                    validateRunId(message, command);
+                } catch (RuntimeException exception) {
+                    process.destroyForcibly();
+
+                    throw new IllegalStateException(
+                            "Trainer emitted invalid protocol output: " + line,
+                            exception
+                    );
+                }
+
                 String type = message.path("type").asText();
 
                 if (!"SIMULATION_FRAME".equals(type)) {
@@ -91,20 +111,24 @@ public class TrainingProcessService {
                 trainingLiveStateService.accept(message);
                 webSocketHandler.broadcastJson(line);
             }
-        } catch (IOException e) {
-            throw new RuntimeException("Could not read trainer output", e);
+        } catch (IOException exception) {
+            if (process.isAlive()) {
+                process.destroyForcibly();
+            }
+
+            System.err.println(
+                    "Could not read trainer output: " + exception.getMessage()
+            );
         }
     }
 
-    /**
-     * Makes sure that a trainer process cannot accidentally emit messages for
-     * another training run.
-     */
     private void validateRunId(JsonNode message, TrainerStartCommand command) {
         JsonNode runIdNode = message.get("runId");
 
         if (runIdNode == null) {
-            throw new IllegalStateException("Trainer message does not contain runId");
+            throw new IllegalStateException(
+                    "Trainer message does not contain runId"
+            );
         }
 
         long messageRunId = runIdNode.asLong();
@@ -119,12 +143,6 @@ public class TrainingProcessService {
         }
     }
 
-    /**
-     * Python stdout is reserved for machine-readable JSON.
-     *
-     * Human-readable Python logs should go to stderr so that they cannot break
-     * the JSON protocol.
-     */
     private void readTrainerErrors(Process process) {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8)
@@ -134,13 +152,10 @@ public class TrainingProcessService {
             while ((line = reader.readLine()) != null) {
                 System.err.println("[Python trainer] " + line);
             }
-
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Could not read trainer error output",
-                    e
+        } catch (IOException exception) {
+            System.err.println(
+                    "Could not read trainer stderr: " + exception.getMessage()
             );
         }
     }
 }
-

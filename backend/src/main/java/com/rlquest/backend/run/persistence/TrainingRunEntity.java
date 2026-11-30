@@ -25,6 +25,9 @@ public class TrainingRunEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private int seed;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "curriculum_id", nullable = false)
     private CurriculumEntity curriculum;
@@ -51,10 +54,12 @@ public class TrainingRunEntity {
 
     public TrainingRunEntity(
             CurriculumEntity curriculum,
-            ModelEntity model
+            ModelEntity model,
+            int seed
     ) {
         this.curriculum = curriculum;
         this.model = model;
+        this.seed = seed;
         this.status = TrainingRunStatus.PENDING;
     }
 
@@ -65,6 +70,10 @@ public class TrainingRunEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public int getSeed() {
+        return seed;
     }
 
     public CurriculumEntity getCurriculum() {

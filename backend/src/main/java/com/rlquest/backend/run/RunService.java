@@ -1,68 +1,51 @@
 package com.rlquest.backend.run;
 
+import com.rlquest.backend.run.persistence.TrainingRunLifecycleService;
+import com.rlquest.backend.run.persistence.TrainingRunStatus;
 import com.rlquest.backend.training.TrainerStartCommand;
+import com.rlquest.backend.training.TrainerStartCommandFactory;
 import com.rlquest.backend.training.TrainingProcessService;
-
 import org.springframework.stereotype.Service;
-
-import java.util.concurrent.atomic.AtomicLong;
-
 
 @Service
 public class RunService {
 
-    private final AtomicLong nextRunId =
-            new AtomicLong(1);
-
-    private final TrainingProcessService
-            trainingProcessService;
-
+    private final TrainerStartCommandFactory commandFactory;
+    private final TrainingProcessService trainingProcessService;
+    private final TrainingRunLifecycleService lifecycleService;
 
     public RunService(
-            TrainingProcessService
-                    trainingProcessService
+            TrainerStartCommandFactory commandFactory,
+            TrainingProcessService trainingProcessService,
+            TrainingRunLifecycleService lifecycleService
     ) {
-
-        this.trainingProcessService =
-                trainingProcessService;
+        this.commandFactory = commandFactory;
+        this.trainingProcessService = trainingProcessService;
+        this.lifecycleService = lifecycleService;
     }
 
-
-    public StartRunResponse startRun(
-            StartRunRequest request
-    ) {
-
-        long runId =
-                nextRunId.getAndIncrement();
-
-
+    public StartRunResponse startRun(long runId) {
         TrainerStartCommand command =
-                new TrainerStartCommand(
+                commandFactory.create(runId);
 
-                        runId,
+        try {
+            Process process =
+                    trainingProcessService.startTrainer(command);
 
-                        request.environment(),
+            lifecycleService.markRunning(runId);
 
-                        request.episodes(),
+            trainingProcessService.monitorTrainer(
+                    process,
+                    runId
+            );
 
-                        request.seed(),
-
-                        request.td3(),
-
-                        request.rewards(),
-
-                        request.visualization()
-                );
-
-
-        trainingProcessService.startTrainer(
-                command
-        );
-
-
-        return new StartRunResponse(
-                runId,
-                RunStatus.RUNNING
-        );
+            return new StartRunResponse(
+                    runId,
+                    TrainingRunStatus.RUNNING
+            );
+        } catch (RuntimeException exception) {
+            lifecycleService.markFailed(runId);
+            throw exception;
+        }
     }
 }

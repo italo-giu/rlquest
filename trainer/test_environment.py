@@ -4,7 +4,10 @@ from environment.levels.first_gap import FIRST_GAP
 from environment.platformer_env import PlatformerEnv
 
 
-env = PlatformerEnv(FIRST_GAP)
+env = PlatformerEnv(
+    FIRST_GAP,
+    max_episode_steps=350
+)
 
 check_env(env)
 

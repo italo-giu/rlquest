@@ -1,0 +1,6 @@
+ALTER TABLE training_runs
+ADD COLUMN seed INTEGER NOT NULL DEFAULT 42
+    CHECK (seed >= 0);
+
+ALTER TABLE training_runs
+ALTER COLUMN seed DROP DEFAULT;

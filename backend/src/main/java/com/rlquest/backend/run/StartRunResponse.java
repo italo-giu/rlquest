@@ -1,10 +1,9 @@
 package com.rlquest.backend.run;
 
-/**
- * Response returned after a training run has been created.
- */
+import com.rlquest.backend.run.persistence.TrainingRunStatus;
+
 public record StartRunResponse(
         long runId,
-        RunStatus status
+        TrainingRunStatus status
 ) {
 }

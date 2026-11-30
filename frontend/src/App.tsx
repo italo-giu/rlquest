@@ -66,6 +66,11 @@ function App() {
                     element={<ModelDetailsPage />}
                 />
 
+                <Route
+                    path="/runs/:runId"
+                    element={<TrainingDashboardPage />}
+                />
+
             </Route>
         </Routes>
     );

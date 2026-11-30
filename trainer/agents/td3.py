@@ -161,6 +161,51 @@ class TD3Agent:
 
         self.training_updates = 0
 
+    def reconfigure(
+        self,
+        config: TD3Config
+    ) -> None:
+        if (
+            config.actor_network
+            != self.config.actor_network
+        ):
+            raise ValueError(
+                "Actor architecture cannot change during a training run"
+            )
+
+        if (
+            config.critic_network
+            != self.config.critic_network
+        ):
+            raise ValueError(
+                "Critic architecture cannot change during a training run"
+            )
+
+        self.config = config
+
+        for param_group in (
+            self.actor_optimizer.param_groups
+        ):
+            param_group["lr"] = (
+                config.actor_learning_rate
+            )
+
+        for param_group in (
+            self.critic1_optimizer.param_groups
+        ):
+            param_group["lr"] = (
+                config.critic_learning_rate
+            )
+
+        for param_group in (
+            self.critic2_optimizer.param_groups
+        ):
+            param_group["lr"] = (
+                config.critic_learning_rate
+            )
+
+        self.training_updates = 0
+
     def select_action(
         self,
         state: np.ndarray,

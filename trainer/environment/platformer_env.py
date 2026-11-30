@@ -23,7 +23,6 @@ FIXED_DT = 1 / 60
 
 FALL_Y = -5.0
 GOAL_DISTANCE = 1.00
-MAX_EPISODE_STEPS = 350
 
 AGENT_CATEGORY = 0b01
 WORLD_CATEGORY = 0b10
@@ -37,14 +36,21 @@ class PlatformerEnv(gym.Env):
         self,
         level: Level,
         reward_config: RewardConfig | None = None,
+        *,
+        max_episode_steps: int
     ):
         super().__init__()
 
         self.level = level
+        self.reward_config = reward_config or RewardConfig()
 
-        self.reward_config = (
-            reward_config
-            or RewardConfig()
+        if max_episode_steps <= 0:
+            raise ValueError(
+                "max_episode_steps must be greater than zero"
+            )
+
+        self.max_episode_steps = int(
+            max_episode_steps
         )
 
         self.action_space = spaces.Box(
@@ -363,8 +369,8 @@ class PlatformerEnv(gym.Env):
         )
 
         timed_out = (
-            self.episode_steps >=
-            MAX_EPISODE_STEPS
+            self.episode_steps
+            >= self.max_episode_steps
         )
 
         truncated = (
