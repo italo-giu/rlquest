@@ -231,7 +231,7 @@ function CurriculaPage() {
     ) {
 
         navigate(
-            `/curricula/${id}/edit`
+            `/curricula/${id}`
         );
     }
 

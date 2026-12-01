@@ -38,7 +38,7 @@ function DashboardPage() {
         setCreateError(null);
         try {
             const created = await createCurriculum({ name: newName.trim() });
-            navigate(`/curricula/${created.id}/edit`);
+            navigate(`/curricula/${created.id}`);
         } catch (cause) {
             setCreateError(cause instanceof Error ? cause.message : "Could not create curriculum.");
             setCreating(false);
