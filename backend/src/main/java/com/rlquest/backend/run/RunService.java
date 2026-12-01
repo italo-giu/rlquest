@@ -48,4 +48,8 @@ public class RunService {
             throw exception;
         }
     }
+
+    public void controlRun(long runId, String command) {
+        trainingProcessService.sendControl(runId, command);
+    }
 }

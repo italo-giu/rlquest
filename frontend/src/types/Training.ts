@@ -19,7 +19,16 @@ export type SimulationFrameMessage = {
 export type TrainingSocketMessage =
     | TrainingEvent
     | LevelChangedMessage
-    | SimulationFrameMessage;
+    | SimulationFrameMessage
+    | RunControlMessage;
+
+export type RunControlMessage = {
+    type: "RUN_CONTROL";
+    runId: number;
+    stageIndex: number;
+    state: "TRAINING" | "PAUSED" | "READY" | "STOPPED" | "COMPLETED";
+    message: string;
+};
 
 export type EpisodeMetricsPoint =
     EpisodeMetrics & {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+import queue
 from collections import deque
 
 import numpy as np
@@ -18,15 +19,26 @@ from protocol import (
 
 from .config import RunConfig, StageConfig
 from .episode_recording import EpisodeRecorder
+from .control import ControlChannel
 
 
 ROLLING_SUCCESS_WINDOW = 100
 
 
+class EndRun(Exception):
+    pass
+
+
 class TrainingRunner:
 
-    def __init__(self, config: RunConfig) -> None:
+    def __init__(self, config: RunConfig, control: ControlChannel) -> None:
         self.config = config
+        self.control = control
+        self.paused = False
+        self.finish_stage = False
+        self.waiting_for_stage = False
+        self.current_stage = 0
+        self.current_episode = 0
 
         self.agent: TD3Agent | None = None
         self.replay_buffer: ReplayBuffer | None = None
@@ -53,16 +65,16 @@ class TrainingRunner:
             f"with {len(self.config.stages)} curriculum stage(s)"
         )
 
-        for stage_number, stage in enumerate(
-            self.config.stages,
-            start=1
-        ):
-            self._run_stage(
-                stage=stage,
-                stage_number=stage_number,
-                total_stages=len(self.config.stages),
-                run_start_time=run_start_time
-            )
+        try:
+            for stage_number, stage in enumerate(self.config.stages, start=1):
+                self._run_stage(
+                    stage=stage,
+                    stage_number=stage_number,
+                    total_stages=len(self.config.stages),
+                    run_start_time=run_start_time
+                )
+        except EndRun:
+            return
 
         if self.agent is None:
             raise RuntimeError(
@@ -77,6 +89,7 @@ class TrainingRunner:
         self.agent.save_checkpoint(
             final_checkpoint
         )
+        self._status("COMPLETED", "Training completed; final weights saved.")
 
         log(
             f"Saved final checkpoint to {final_checkpoint}"
@@ -89,6 +102,9 @@ class TrainingRunner:
         total_stages: int,
         run_start_time: float
     ) -> None:
+        self.current_stage = stage_number
+        self.current_episode = 0
+        self.finish_stage = False
         env = self._create_environment(stage)
         evaluation_env = self._create_environment(stage)
 
@@ -115,6 +131,7 @@ class TrainingRunner:
                     stage_number
                 )
             )
+            self._status("TRAINING", f"Training stage {stage_number}")
 
             log(
                 f"Starting stage "
@@ -131,6 +148,8 @@ class TrainingRunner:
                 1,
                 stage.completion.max_training_episodes + 1
             ):
+                self.current_episode = episode
+                self._control_point()
                 metrics, recorder = self._run_training_episode(
                     stage,
                     env,
@@ -146,6 +165,11 @@ class TrainingRunner:
                     recorder=recorder,
                     **metrics
                 )
+
+                self._control_point()
+                if self.finish_stage:
+                    completed = True
+                    break
 
                 should_evaluate = (
                     episode
@@ -163,6 +187,10 @@ class TrainingRunner:
                     env=evaluation_env,
                     training_episode=episode
                 )
+
+                if self.finish_stage:
+                    completed = True
+                    break
 
                 log(
                     f"Stage {stage_number} evaluation "
@@ -222,6 +250,8 @@ class TrainingRunner:
                 f"{stage_number}/{total_stages}: "
                 f"{stage.name}"
             )
+            self._status("READY", f"Stage {stage_number} saved. Start the next stage when ready.")
+            self._await_next_stage()
 
         finally:
             env.close()
@@ -394,6 +424,7 @@ class TrainingRunner:
             not terminated
             and not truncated
         ):
+            self._control_point()
             if (
                 self.stage_steps
                 < stage.td3.learning_starts
@@ -643,6 +674,9 @@ class TrainingRunner:
                 not terminated
                 and not truncated
             ):
+                self._control_point()
+                if self.finish_stage:
+                    return 0.0
                 if stage.evaluation.deterministic:
                     exploration_noise = 0.0
                 else:
@@ -691,3 +725,63 @@ class TrainingRunner:
             successes
             / stage.evaluation.episodes
         )
+
+    def _status(self, state: str, message: str) -> None:
+        emit({"type": "RUN_CONTROL", "runId": self.config.run_id,
+              "stageIndex": self.current_stage, "state": state,
+              "message": message})
+
+    def _save_manual(self, name: str) -> None:
+        if self.agent is None:
+            return
+        path = self.config.checkpoint_directory / name
+        self.agent.save_checkpoint(path)
+        state = "READY" if self.waiting_for_stage else "PAUSED" if self.paused else "TRAINING"
+        self._status(state,
+                     f"Weights saved at stage {self.current_stage}, episode {self.current_episode}: {path.name}")
+
+    def _end(self, save: bool) -> None:
+        if save:
+            self._save_manual("final.pt")
+        else:
+            for checkpoint in self.config.checkpoint_directory.glob("*.pt"):
+                checkpoint.unlink()
+        self._status("STOPPED", "Training ended; weights saved." if save
+                     else "Training ended; run weights discarded.")
+        raise EndRun()
+
+    def _handle_control(self, command: str, *, waiting_for_stage: bool = False) -> bool:
+        if command == "END_SAVE":
+            self._end(True)
+        if command == "END_DISCARD":
+            self._end(False)
+        if command == "SAVE_CHECKPOINT":
+            self._save_manual(f"manual-stage-{self.current_stage}-episode-{self.current_episode}.pt")
+        if command == "FINISH_STAGE" and not waiting_for_stage:
+            self.finish_stage = True
+            self._status("TRAINING", "Finishing this stage after the current episode.")
+        if command == "PAUSE" and not waiting_for_stage:
+            self.paused = True
+            self._status("PAUSED", "Training paused.")
+        if command == "RESUME" and not waiting_for_stage:
+            self.paused = False
+            self._status("TRAINING", "Training resumed.")
+        return command == "NEXT_STAGE" and waiting_for_stage
+
+    def _control_point(self) -> None:
+        while True:
+            try:
+                command = (self.control.commands.get() if self.paused
+                           else self.control.commands.get_nowait())
+            except queue.Empty:
+                return
+            self._handle_control(command)
+
+    def _await_next_stage(self) -> None:
+        self.waiting_for_stage = True
+        try:
+            while True:
+                if self._handle_control(self.control.commands.get(), waiting_for_stage=True):
+                    return
+        finally:
+            self.waiting_for_stage = False

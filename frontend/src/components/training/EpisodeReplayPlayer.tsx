@@ -11,6 +11,7 @@ export default function EpisodeReplayPlayer({ replay, episode, initialStep = 0 }
     const [playing, setPlaying] = useState(false);
     const [speed, setSpeed] = useState(1);
     const [zoom, setZoom] = useState(1);
+    const [showSensors, setShowSensors] = useState(true);
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
     const [exporting, setExporting] = useState(false);
     const container = useRef<HTMLDivElement>(null);
@@ -98,7 +99,7 @@ export default function EpisodeReplayPlayer({ replay, episode, initialStep = 0 }
                 <span>Run {episode.runId}</span>
             </header>
             <div className="episode-player-screen">
-                <PlatformerViewer level={replay.level} frame={frame} zoom={zoom}
+                <PlatformerViewer level={replay.level} frame={frame} zoom={zoom} showSensors={showSensors}
                     onCanvasReady={element => { canvas.current = element; }} />
             </div>
             <div className="episode-player-controls">
@@ -106,7 +107,7 @@ export default function EpisodeReplayPlayer({ replay, episode, initialStep = 0 }
                     {hoverIndex !== null && (
                         <div className="episode-timeline-preview"
                             style={{ left: `${Math.min(90, Math.max(10, hoverIndex / Math.max(1, last) * 100))}%` }}>
-                            <PlatformerViewer level={replay.level} frame={replay.frames[hoverIndex]} />
+                            <PlatformerViewer level={replay.level} frame={replay.frames[hoverIndex]} showSensors={showSensors} />
                             <span>Step {replay.frames[hoverIndex].step}</span>
                         </div>
                     )}
@@ -134,6 +135,10 @@ export default function EpisodeReplayPlayer({ replay, episode, initialStep = 0 }
                     </button>
                     <span>Step {frame?.step ?? 0} / {last}</span>
                     <span className="episode-toolbar-spacer" />
+                    <button onClick={() => setShowSensors(value => !value)}
+                        aria-pressed={showSensors} aria-label={showSensors ? "Hide sensor rays" : "Show sensor rays"}>
+                        Sensors {showSensors ? "on" : "off"}
+                    </button>
                     <button onClick={() => setZoom(value => Math.max(1, value - 0.5))}
                         aria-label="Zoom out">−</button>
                     <span>{zoom}× zoom</span>

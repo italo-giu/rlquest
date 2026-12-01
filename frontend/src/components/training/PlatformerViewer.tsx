@@ -14,15 +14,18 @@ type PlatformerViewerProps = {
     zoom?: number;
     onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
     onWorldClick?: (x: number, y: number) => void;
+    showSensors?: boolean;
 };
 
-function PlatformerViewer({ level, frame, zoom = 1, onCanvasReady, onWorldClick }: PlatformerViewerProps) {
+function PlatformerViewer({ level, frame, zoom = 1, onCanvasReady, onWorldClick, showSensors = true }: PlatformerViewerProps) {
     const containerRef = useRef<HTMLDivElement>(null);
 
     const frameRef = useRef<SimulationFrame | null>(frame);
     const zoomRef = useRef(zoom);
+    const showSensorsRef = useRef(showSensors);
     const canvasReadyRef = useRef(onCanvasReady);
     zoomRef.current = zoom;
+    showSensorsRef.current = showSensors;
     canvasReadyRef.current = onCanvasReady;
 
     useEffect(() => {
@@ -128,7 +131,8 @@ function PlatformerViewer({ level, frame, zoom = 1, onCanvasReady, onWorldClick 
                     currentFrame.agentY + level.agent.height / 2
                 );
 
-                drawSensors(sensorGraphic, currentFrame);
+                if (showSensorsRef.current) drawSensors(sensorGraphic, currentFrame);
+                else sensorGraphic.clear();
             });
         }
 

@@ -1,9 +1,11 @@
 import type { LevelView, SimulationFrame } from "../types/Simulation";
+import type { RunControlMessage } from "../types/Training";
 
 export type RunLiveState = {
     level: LevelView | null;
     frame: SimulationFrame | null;
     stageIndex: number;
+    control: RunControlMessage | null;
 };
 
 export async function getRunLiveState(

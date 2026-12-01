@@ -49,6 +49,14 @@ public class TrainingRunLifecycleService {
         }
     }
 
+    @Transactional
+    public void markStopped(long runId) {
+        TrainingRunEntity run = getRun(runId);
+        if (run.getStatus() == TrainingRunStatus.RUNNING) {
+            run.markStopped();
+        }
+    }
+
     private TrainingRunEntity getRun(long runId) {
         return repository
                 .findById(runId)

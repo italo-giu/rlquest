@@ -11,6 +11,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class TrainingProcessService {
@@ -19,6 +24,10 @@ public class TrainingProcessService {
     private final TrainingWebSocketHandler webSocketHandler;
     private final TrainingLiveStateService trainingLiveStateService;
     private final TrainingRunLifecycleService lifecycleService;
+    private final ConcurrentHashMap<Long, TrainerSession> sessions = new ConcurrentHashMap<>();
+    private static final Set<String> COMMANDS = Set.of("PAUSE", "RESUME", "SAVE_CHECKPOINT",
+            "FINISH_STAGE", "NEXT_STAGE", "END_SAVE", "END_DISCARD");
+    private record TrainerSession(Process process, BufferedWriter writer, Thread outputReader) { }
 
     public TrainingProcessService(
             ObjectMapper objectMapper,
@@ -35,15 +44,20 @@ public class TrainingProcessService {
     public Process startTrainer(TrainerStartCommand command) {
         try {
             Process process = new ProcessBuilder("python", "../trainer/main.py").start();
+            BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
 
             try {
-                sendStartCommand(process, command);
+                writer.write(objectMapper.writeValueAsString(command));
+                writer.newLine();
+                writer.flush();
             } catch (IOException exception) {
                 process.destroyForcibly();
                 throw exception;
             }
 
-            Thread.startVirtualThread(() -> readTrainerOutput(process, command));
+            Thread outputReader = Thread.startVirtualThread(() -> readTrainerOutput(process, command));
+            sessions.put(command.runId(), new TrainerSession(process, writer, outputReader));
             Thread.startVirtualThread(() -> readTrainerErrors(process));
 
             return process;
@@ -56,6 +70,8 @@ public class TrainingProcessService {
         Thread.startVirtualThread(() -> {
             try {
                 int exitCode = process.waitFor();
+                TrainerSession session = sessions.get(runId);
+                if (session != null) session.outputReader().join();
 
                 if (exitCode == 0) {
                     lifecycleService.markCompleted(runId);
@@ -65,20 +81,32 @@ public class TrainingProcessService {
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
                 lifecycleService.markFailed(runId);
+            } finally {
+                TrainerSession session = sessions.remove(runId);
+                if (session != null) {
+                    try { session.writer().close(); } catch (IOException ignored) { }
+                }
             }
         });
     }
 
-    private void sendStartCommand(Process process, TrainerStartCommand command) throws IOException {
-        String json = objectMapper.writeValueAsString(command);
-
-        BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)
-        );
-
-        writer.write(json);
-        writer.newLine();
-        writer.flush();
+    public void sendControl(long runId, String command) {
+        if (command == null || !COMMANDS.contains(command)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown training command");
+        }
+        TrainerSession session = sessions.get(runId);
+        if (session == null || !session.process().isAlive()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Trainer is not running");
+        }
+        synchronized (session.writer()) {
+            try {
+                session.writer().write(objectMapper.writeValueAsString(Map.of("command", command)));
+                session.writer().newLine();
+                session.writer().flush();
+            } catch (IOException exception) {
+                throw new IllegalStateException("Could not send trainer command", exception);
+            }
+        }
     }
 
     private void readTrainerOutput(Process process, TrainerStartCommand command) {
@@ -109,6 +137,9 @@ public class TrainingProcessService {
                 }
 
                 trainingLiveStateService.accept(message);
+                if ("RUN_CONTROL".equals(type) && "STOPPED".equals(message.path("state").asText())) {
+                    lifecycleService.markStopped(command.runId());
+                }
                 webSocketHandler.broadcastJson(line);
             }
         } catch (IOException exception) {

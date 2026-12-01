@@ -8,11 +8,12 @@ import { getEpisodeReplay, listEpisodeReplays, searchEpisodeReplays } from "../s
 import type { LocationMatch } from "../services/episodeReplays";
 import { getRunLiveState } from "../services/runLiveState";
 import { connectTrainingSocket } from "../services/trainingSocket";
-import { getTrainingRun } from "../services/trainingRuns";
+import { getTrainingRun, controlTrainingRun } from "../services/trainingRuns";
+import type { TrainingCommand } from "../services/trainingRuns";
 import { METRICS } from "../training/metricDefinitions";
 import type { MetricKey } from "../training/metricDefinitions";
 import type { EpisodeReplay, LevelView } from "../types/Simulation";
-import type { EpisodeMetricsPoint, TrainingEvent, TrainingSocketMessage } from "../types/Training";
+import type { EpisodeMetricsPoint, TrainingEvent, TrainingSocketMessage, RunControlMessage } from "../types/Training";
 import { isLevelChangedMessage, isTrainingEvent } from "../types/Training";
 import type { TrainingRun } from "../types/TrainingRun";
 import "./TrainingDashboardPage.css";
@@ -23,6 +24,9 @@ function TrainingDashboardPage() {
     const [levels, setLevels] = useState<Record<number, LevelView>>({});
     const [episodes, setEpisodes] = useState<TrainingEvent[]>([]);
     const [activeStage, setActiveStage] = useState(1);
+    const [control, setControl] = useState<RunControlMessage | null>(null);
+    const [controlBusy, setControlBusy] = useState(false);
+    const [controlError, setControlError] = useState<string | null>(null);
     const [selectedStage, setSelectedStage] = useState(1);
     const [openTabs, setOpenTabs] = useState<number[]>([1]);
     const manuallySelected = useRef(false);
@@ -48,6 +52,8 @@ function TrainingDashboardPage() {
         setLevels({});
         setEpisodes([]);
         setActiveStage(1);
+        setControl(null);
+        setControlError(null);
         setSelectedStage(1);
         setOpenTabs([1]);
         setSelectedEpisode(null);
@@ -72,6 +78,11 @@ function TrainingDashboardPage() {
 
         const socket = connectTrainingSocket((message: TrainingSocketMessage) => {
             if (message.runId !== id) return;
+            if (message.type === "RUN_CONTROL" && "state" in message) {
+                setControl(message);
+                if (message.stageIndex > 0) setActiveStage(message.stageIndex);
+                return;
+            }
             if (isLevelChangedMessage(message)) {
                 if (message.stageIndex > 0) setActiveStage(message.stageIndex);
                 setLevels(previous => ({ ...previous, [message.stageIndex]: message.level }));
@@ -83,6 +94,7 @@ function TrainingDashboardPage() {
         getRunLiveState(id).then(state => {
             if (!mounted) return;
             if (state.stageIndex > 0) setActiveStage(state.stageIndex);
+            if (state.control) setControl(state.control);
             if (state.level && state.stageIndex > 0) {
                 setLevels(previous => ({ ...previous, [state.stageIndex]: state.level! }));
             }
@@ -146,6 +158,22 @@ function TrainingDashboardPage() {
         requestAnimationFrame(() => replaySection.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
 
+    async function sendCommand(command: TrainingCommand) {
+        if (!runId || controlBusy) return;
+        if (command === "END_DISCARD" && !window.confirm(
+            "Discard all saved weights for this run? Episode replays will remain available."
+        )) return;
+        setControlBusy(true);
+        setControlError(null);
+        try {
+            await controlTrainingRun(Number(runId), command);
+        } catch (error) {
+            setControlError(error instanceof Error ? error.message : "Training command failed");
+        } finally {
+            setControlBusy(false);
+        }
+    }
+
     const stages = [...(run?.stages ?? [])].sort((a, b) => a.position - b.position);
     const stage = stages.find(item => item.position + 1 === selectedStage);
     const stageEpisodes = episodes.filter(item => item.stageIndex === selectedStage);
@@ -154,6 +182,8 @@ function TrainingDashboardPage() {
         episode: event.episode, stageIndex: event.stageIndex, ...event.metrics
     }));
     const shownReplay = selectedEpisode?.stageIndex === selectedStage ? selectedEpisode : null;
+    const controlState = control?.state ?? "TRAINING";
+    const running = run?.status === "RUNNING" && controlState !== "STOPPED" && controlState !== "COMPLETED";
 
     return <div className="training-dashboard">
         <header className="training-header">
@@ -165,6 +195,32 @@ function TrainingDashboardPage() {
             <span className="run-status">{run?.status ?? "Loading run…"}</span>
         </header>
 
+        <section className="run-controls" aria-label="Training controls">
+            <div className="run-control-state">
+                <strong>Stage {activeStage}: {controlState === "READY" ? "Waiting for you to start the next stage" :
+                    controlState === "PAUSED" ? "Paused" : controlState === "COMPLETED" ? "Completed" :
+                        controlState === "STOPPED" ? "Ended" : "Training"}</strong>
+                <span>{control?.message ?? "Training controls become available while the run is active."}</span>
+            </div>
+            {running && <div className="run-control-buttons">
+                {controlState === "TRAINING" && <button disabled={controlBusy}
+                    onClick={() => sendCommand("PAUSE")}>Pause</button>}
+                {controlState === "PAUSED" && <button disabled={controlBusy}
+                    onClick={() => sendCommand("RESUME")}>Resume</button>}
+                <button disabled={controlBusy} onClick={() => sendCommand("SAVE_CHECKPOINT")}>Save weights</button>
+                {controlState === "TRAINING" && <button disabled={controlBusy}
+                    onClick={() => sendCommand("FINISH_STAGE")}>Finish stage & save</button>}
+                {controlState === "READY" && <button className="primary-control" disabled={controlBusy}
+                    onClick={() => sendCommand("NEXT_STAGE")}>
+                    {activeStage === stages.length ? "Complete run" : "Start next stage"}
+                </button>}
+                <button disabled={controlBusy} onClick={() => sendCommand("END_SAVE")}>End & save</button>
+                <button className="discard-control" disabled={controlBusy}
+                    onClick={() => sendCommand("END_DISCARD")}>End & discard weights</button>
+            </div>}
+            {controlError && <p className="run-control-error" role="alert">{controlError}</p>}
+        </section>
+
         <section className="curriculum-overview" aria-label="Curriculum stages">
             <div className="section-heading"><h2>Stages</h2></div>
             <div className="curriculum-node-track">
@@ -172,14 +228,20 @@ function TrainingDashboardPage() {
                     const number = item.position + 1;
                     const summary = episodes.filter(event => event.stageIndex === number);
                     const last = summary[summary.length - 1];
-                    const status = number < activeStage || (number === activeStage && run?.status === "COMPLETED")
-                        ? "completed" : number === activeStage ? "active" : "waiting";
+                    const status = number < activeStage || (number === activeStage &&
+                        (run?.status === "COMPLETED" || controlState === "READY"))
+                        ? "completed" : number === activeStage ?
+                            (run?.status === "STOPPED" || controlState === "STOPPED" ? "stopped" :
+                                run?.status === "FAILED" ? "failed" :
+                                    controlState === "PAUSED" ? "paused" : "active") : "waiting";
                     return <button key={item.id} className={"curriculum-node " + status}
                         onClick={() => openStage(number)} aria-label={"Open stage " + number + ": " + item.name}>
                         <span className="node-number">Stage {number}</span>
                         <strong>{item.name}</strong>
-                        <span>{status === "completed" ? "Completed" :
-                            status === "active" ? (run?.status === "FAILED" ? "Failed" : "Current stage") : "Not started"}</span>
+                        <span className="node-status"><i aria-hidden="true" />{status === "completed" ?
+                            (controlState === "READY" && number === activeStage ? "Saved · Awaiting next stage" : "Completed") :
+                            status === "paused" ? "Paused" : status === "stopped" ? "Ended" :
+                                status === "failed" ? "Failed" : status === "active" ? "Training now" : "Not started"}</span>
                         <small>{summary.length} / {item.completionConfig.maxTrainingEpisodes} episodes</small>
                         <small>Target {(item.completionConfig.threshold * 100).toFixed(0)}% success
                             {last ? " · Latest " + (last.metrics.rollingSuccessRate * 100).toFixed(0) + "%" : ""}</small>
