@@ -1,5 +1,7 @@
 package com.rlquest.backend.run.persistence;
 
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,6 +12,13 @@ public class TrainingRunLifecycleService {
 
     public TrainingRunLifecycleService(TrainingRunRepository repository) {
         this.repository = repository;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void stopOrphanedRunsAfterRestart() {
+        repository.findAllByStatus(TrainingRunStatus.RUNNING)
+                .forEach(TrainingRunEntity::markStopped);
     }
 
     @Transactional

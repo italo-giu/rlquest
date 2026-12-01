@@ -132,6 +132,14 @@ public class TrainingRunService {
     }
 
     @Transactional(readOnly = true)
+    public List<TrainingRunResponse> getAll() {
+        return runRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(run -> toResponse(run, runStageRepository
+                        .findAllByTrainingRun_IdOrderByPositionAsc(run.getId())))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<TrainingRunResponse> getForCurriculum(
             long curriculumId
     ) {

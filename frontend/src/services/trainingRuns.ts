@@ -62,6 +62,16 @@ export async function getTrainingRun(
     );
 }
 
+export async function getTrainingRuns(): Promise<TrainingRun[]> {
+    const response = await fetch(`${API_URL}/training-runs`);
+    return readJson<TrainingRun[]>(response, "Could not load training runs");
+}
+
+export async function getActiveTrainingRuns(): Promise<TrainingRun[]> {
+    const response = await fetch(`${API_URL}/training-runs/active`);
+    return readJson<TrainingRun[]>(response, "Could not load active training run");
+}
+
 export async function getCurriculumRuns(
     curriculumId: number
 ): Promise<TrainingRun[]> {

@@ -27,7 +27,7 @@ public class TrainingProcessService {
     private final ConcurrentHashMap<Long, TrainerSession> sessions = new ConcurrentHashMap<>();
     private static final Set<String> COMMANDS = Set.of("PAUSE", "RESUME", "SAVE_CHECKPOINT",
             "FINISH_STAGE", "NEXT_STAGE", "END_SAVE", "END_DISCARD");
-    private record TrainerSession(Process process, BufferedWriter writer, Thread outputReader) { }
+    private record TrainerSession(long runId, Process process, BufferedWriter writer, Thread outputReader) { }
 
     public TrainingProcessService(
             ObjectMapper objectMapper,
@@ -41,29 +41,52 @@ public class TrainingProcessService {
         this.lifecycleService = lifecycleService;
     }
 
-    public Process startTrainer(TrainerStartCommand command) {
+    public synchronized Process startTrainer(TrainerStartCommand command) {
+        sessions.values().removeIf(session -> !session.process().isAlive());
+        if (sessions.values().stream().anyMatch(session -> session.process().isAlive())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A training run is already active");
+        }
+
+        lifecycleService.markRunning(command.runId());
+        Process process = null;
+        BufferedWriter writer = null;
         try {
-            Process process = new ProcessBuilder("python", "../trainer/main.py").start();
-            BufferedWriter writer = new BufferedWriter(
+            process = new ProcessBuilder("python", "../trainer/main.py").start();
+            writer = new BufferedWriter(
                     new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+            writer.write(objectMapper.writeValueAsString(command));
+            writer.newLine();
+            writer.flush();
 
-            try {
-                writer.write(objectMapper.writeValueAsString(command));
-                writer.newLine();
-                writer.flush();
-            } catch (IOException exception) {
-                process.destroyForcibly();
-                throw exception;
+            Process startedProcess = process;
+            Thread outputReader = Thread.ofVirtual().unstarted(
+                    () -> readTrainerOutput(startedProcess, command));
+            sessions.put(command.runId(), new TrainerSession(command.runId(), process, writer, outputReader));
+            outputReader.start();
+            Thread.startVirtualThread(() -> readTrainerErrors(startedProcess));
+            return startedProcess;
+        } catch (IOException | RuntimeException exception) {
+            if (process != null) process.destroyForcibly();
+            if (writer != null) {
+                try { writer.close(); } catch (IOException ignored) { }
             }
-
-            Thread outputReader = Thread.startVirtualThread(() -> readTrainerOutput(process, command));
-            sessions.put(command.runId(), new TrainerSession(process, writer, outputReader));
-            Thread.startVirtualThread(() -> readTrainerErrors(process));
-
-            return process;
-        } catch (IOException exception) {
+            sessions.remove(command.runId());
+            lifecycleService.markFailed(command.runId());
             throw new RuntimeException("Could not start the Python trainer", exception);
         }
+    }
+
+    public Long activeRunId() {
+        return sessions.values().stream()
+                .filter(session -> session.process().isAlive())
+                .filter(session -> {
+                    JsonNode control = trainingLiveStateService.get(session.runId()).control();
+                    String state = control == null ? "" : control.path("state").asText();
+                    return !"STOPPED".equals(state) && !"COMPLETED".equals(state);
+                })
+                .map(TrainerSession::runId)
+                .findFirst()
+                .orElse(null);
     }
 
     public void monitorTrainer(Process process, long runId) {
