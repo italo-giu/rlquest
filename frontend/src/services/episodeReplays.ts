@@ -26,9 +26,9 @@ export type LocationMatch = {
 };
 
 export async function searchEpisodeReplays(
-    runId: number, x: number, y: number, radius: number
+    runId: number, stageIndex: number, x: number, y: number, radius: number
 ): Promise<LocationMatch[]> {
-    const query = new URLSearchParams({ x: String(x), y: String(y), radius: String(radius) });
+    const query = new URLSearchParams({ stageIndex: String(stageIndex), x: String(x), y: String(y), radius: String(radius) });
     const response = await fetch(`${baseUrl}/${runId}/episodes/search?${query}`);
     if (!response.ok) throw new Error("Could not search episode locations");
     return response.json();

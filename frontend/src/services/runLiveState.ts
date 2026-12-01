@@ -3,6 +3,7 @@ import type { LevelView, SimulationFrame } from "../types/Simulation";
 export type RunLiveState = {
     level: LevelView | null;
     frame: SimulationFrame | null;
+    stageIndex: number;
 };
 
 export async function getRunLiveState(

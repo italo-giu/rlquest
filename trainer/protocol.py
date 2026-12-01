@@ -18,10 +18,11 @@ def log(message: str) -> None:
         flush=True
     )
 
-def level_message(run_id: int, level) -> dict:
+def level_message(run_id: int, level, stage_index: int | None = None) -> dict:
     return {
         "type": "LEVEL_CHANGED",
         "runId": run_id,
+        "stageIndex": stage_index,
 
         "level": {
             "name": level.name,

@@ -111,7 +111,8 @@ class TrainingRunner:
             emit(
                 level_message(
                     self.config.run_id,
-                    stage.level
+                    stage.level,
+                    stage_number
                 )
             )
 

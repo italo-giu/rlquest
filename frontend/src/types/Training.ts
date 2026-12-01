@@ -6,6 +6,7 @@ import type {
 export type LevelChangedMessage = {
     type: "LEVEL_CHANGED";
     runId: number;
+    stageIndex: number;
     level: LevelView;
 };
 

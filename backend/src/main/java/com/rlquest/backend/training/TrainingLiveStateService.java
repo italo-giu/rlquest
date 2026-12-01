@@ -18,7 +18,7 @@ public class TrainingLiveStateService {
 
         RunLiveState current = states.getOrDefault(
                 runId,
-                new RunLiveState(null, null)
+                new RunLiveState(null, null, 0)
         );
 
         if ("LEVEL_CHANGED".equals(type)) {
@@ -26,7 +26,8 @@ public class TrainingLiveStateService {
                     runId,
                     new RunLiveState(
                             message.get("level"),
-                            null
+                            null,
+                            message.path("stageIndex").asInt()
                     )
             );
 
@@ -38,7 +39,8 @@ public class TrainingLiveStateService {
                     runId,
                     new RunLiveState(
                             current.level(),
-                            message.get("frame")
+                            message.get("frame"),
+                            current.stageIndex()
                     )
             );
         }
@@ -47,7 +49,7 @@ public class TrainingLiveStateService {
     public RunLiveState get(long runId) {
         return states.getOrDefault(
                 runId,
-                new RunLiveState(null, null)
+                new RunLiveState(null, null, 0)
         );
     }
 

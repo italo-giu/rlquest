@@ -38,6 +38,7 @@ public class EpisodeReplayController {
         try (var files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().endsWith(".meta.json"))
                     .map(this::readMetadata)
+                    .filter(node -> node.path("runId").asLong() == runId)
                     .sorted(Comparator.comparingInt((JsonNode node) -> node.path("stageIndex").asInt())
                             .thenComparingInt(node -> node.path("episode").asInt()))
                     .toList();
@@ -59,6 +60,12 @@ public class EpisodeReplayController {
         if (!Files.isRegularFile(trace) || !Files.isRegularFile(metadata)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Episode replay is unavailable");
         }
+        JsonNode event = readMetadata(metadata);
+        if (event.path("runId").asLong() != runId
+                || event.path("stageIndex").asInt() != stageIndex
+                || event.path("episode").asInt() != episode) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Episode belongs to another run or stage");
+        }
         try (var input = new GZIPInputStream(Files.newInputStream(trace))) {
             // Metadata is published after the trace has been fully written.
             return mapper.readTree(input);
@@ -70,13 +77,14 @@ public class EpisodeReplayController {
     public record LocationMatch(JsonNode episode, int step, double distance) { }
 
     @GetMapping("/search")
-    public List<LocationMatch> search(@PathVariable long runId, @RequestParam double x,
+    public List<LocationMatch> search(@PathVariable long runId, @RequestParam int stageIndex, @RequestParam double x,
                                       @RequestParam double y, @RequestParam(defaultValue = "1") double radius) {
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(radius)
+        if (stageIndex < 1 || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(radius)
                 || radius <= 0 || radius > 10) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid location or radius");
         }
         return list(runId).stream()
+                .filter(episode -> episode.path("stageIndex").asInt() == stageIndex)
                 .filter(episode -> couldVisit(episode, x, y, radius))
                 .map(episode -> closestVisit(runId, episode, x, y, radius))
                 .filter(match -> match != null)

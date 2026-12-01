@@ -4,6 +4,48 @@
     margin: 0 auto;
 }
 
+.run-status { color: #e7ff60; border: 1px solid #444d37; border-radius: 6px;
+    padding: 8px 12px; font-size: 12px; }
+.curriculum-overview { margin-bottom: 22px; }
+.curriculum-node-track { position: relative; display: flex; gap: 20px; overflow-x: auto;
+    padding: 12px 4px 20px; }
+.curriculum-node-track::before { content: ""; position: absolute; top: 72px;
+    left: 20px; right: 20px; height: 2px; background: #555b64; }
+.curriculum-node { position: relative; z-index: 1; flex: 1 0 185px; min-height: 145px;
+    text-align: left; display: flex; flex-direction: column; gap: 7px; padding: 16px;
+    border: 2px solid #454b53; border-radius: 12px; color: #e7eaee;
+    background: #24292f; cursor: pointer; }
+.curriculum-node strong { font-size: 15px; }
+.curriculum-node span { font-size: 12px; }
+.curriculum-node small { color: #aab0b9; font-size: 11px; }
+.curriculum-node .node-number { font-weight: 700; }
+.curriculum-node.completed { background: #e7ff60; border-color: #e7ff60; color: #12160c; }
+.curriculum-node.completed small { color: #36401b; }
+.curriculum-node.active { border-color: #e7ff60; box-shadow: 0 0 0 2px #e7ff6030; }
+.curriculum-node.waiting { background: #25292f; color: #aab0b9; }
+.curriculum-node:focus-visible, .stage-tabs button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.stage-tabs { display: flex; overflow-x: auto; gap: 4px; padding: 0 4px; }
+.stage-tabs button { white-space: nowrap; padding: 11px 18px; border: 1px solid #343a42;
+    border-radius: 8px 8px 0 0; color: #aab0b9; background: #1b1f24; cursor: pointer; }
+.stage-tabs button.selected { color: #e7ff60; background: #111419;
+    border-color: #555b64; border-bottom-color: #111419; }
+.stage-window { padding: 22px; border: 1px solid #343a42; border-radius: 0 10px 10px 10px;
+    background: #101318; }
+.stage-window-header { display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px; }
+.stage-window-header h2 { margin: 0 0 6px; }
+.stage-window-header p { color: #999fa8; margin: 0; font-size: 12px; }
+.stage-map-panel { min-width: 0; overflow: hidden; border: 1px solid #25292f;
+    border-radius: 10px; background: #111419; }
+.episode-map { display: block; width: 100%; max-height: 400px; aspect-ratio: 2.25;
+    background: #0d1014; cursor: crosshair; }
+.stage-map-panel .muted { padding: 20px; }
+.metric-tooltip { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+    border: 1px solid #59616b; border-radius: 6px; background: #191e24;
+    box-shadow: 0 8px 18px #000a; color: #f1f2f3; font-size: 12px; }
+.metric-tooltip strong { color: #ffffff; }
+.metric-tooltip span { color: #e7ff60; }
+
 .training-header {
     display: flex;
     justify-content: space-between;
@@ -441,6 +483,9 @@
 
 
 @media (max-width: 950px) {
+
+    .stage-window { padding: 12px; }
+    .stage-window-header { flex-direction: column; align-items: flex-start; }
 
     .episode-replay-section > .section-heading { flex-direction: column; align-items: stretch; }
 

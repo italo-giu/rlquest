@@ -41,7 +41,7 @@ function MetricChart({
 
         return {
             index: index + 1,
-            episode: `Stage ${point.stageIndex} · Episode ${point.episode}`,
+            episode: `Episode ${point.episode}`,
             value,
             point
         };
@@ -81,9 +81,15 @@ function MetricChart({
                             tickLine={false}
                         />
 
-                        <Tooltip labelFormatter={(_label, payload) =>
-                            (payload?.[0]?.payload?.episode as string | undefined) ?? "Episode"
-                        } />
+                        <Tooltip content={({ active, payload }) => {
+                            if (!active || !payload?.length) return null;
+                            const episode = payload[0].payload.episode as string;
+                            const value = payload[0].value;
+                            return <div className="metric-tooltip">
+                                <strong>{episode}</strong>
+                                <span>{title}: {typeof value === "number" ? value.toFixed(2) : "—"}</span>
+                            </div>;
+                        }} />
 
                         <Line
                             dataKey="value"

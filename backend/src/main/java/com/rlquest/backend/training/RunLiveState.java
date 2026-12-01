@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 
 public record RunLiveState(
         JsonNode level,
-        JsonNode frame
+        JsonNode frame,
+        int stageIndex
 ) {
 }
