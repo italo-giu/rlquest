@@ -18,10 +18,11 @@ def log(message: str) -> None:
         flush=True
     )
 
-def level_message(run_id: int, level) -> dict:
+def level_message(run_id: int, level, stage_index: int | None = None) -> dict:
     return {
         "type": "LEVEL_CHANGED",
         "runId": run_id,
+        "stageIndex": stage_index,
 
         "level": {
             "name": level.name,
@@ -116,7 +117,8 @@ def episode_completed_message(
     critic_loss: float | None = None,
     actor_loss: float | None = None,
     replay_size: int = 0,
-    total_steps: int = 0
+    total_steps: int = 0,
+    recorded_metrics: dict | None = None
 ) -> dict:
 
     return {
@@ -141,7 +143,8 @@ def episode_completed_message(
             "criticLoss": critic_loss,
             "actorLoss": actor_loss,
             "replaySize": replay_size,
-            "totalSteps": total_steps
+            "totalSteps": total_steps,
+            **(recorded_metrics or {})
         },
 
         "message": (

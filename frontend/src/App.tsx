@@ -1,7 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import DashboardPage from "./pages/DashboardPage";
-import CurriculumPage from "./pages/CurriculumPage";
 import TrainingDashboardPage from "./pages/TrainingDashboardPage";
 import CurriculumBuilderPage from "./pages/CurriculumBuilderPage";
 import CurriculaPage from "./pages/CurriculaPage";
@@ -28,11 +27,6 @@ function App() {
 
                 <Route
                     path="/curricula/:curriculumId"
-                    element={<CurriculumPage />}
-                />
-
-                <Route
-                    path="/curricula/:curriculumId/edit"
                     element={<CurriculumBuilderPage />}
                 />
 

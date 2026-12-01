@@ -6,6 +6,10 @@ import java.util.List;
 
 public interface TrainingRunRepository extends JpaRepository<TrainingRunEntity, Long> {
 
+    List<TrainingRunEntity> findAllByOrderByCreatedAtDesc();
+
+    List<TrainingRunEntity> findAllByStatus(TrainingRunStatus status);
+
     List<TrainingRunEntity>
     findAllByCurriculum_IdOrderByCreatedAtDesc(
             Long curriculumId

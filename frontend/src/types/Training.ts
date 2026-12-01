@@ -6,6 +6,7 @@ import type {
 export type LevelChangedMessage = {
     type: "LEVEL_CHANGED";
     runId: number;
+    stageIndex: number;
     level: LevelView;
 };
 
@@ -18,11 +19,21 @@ export type SimulationFrameMessage = {
 export type TrainingSocketMessage =
     | TrainingEvent
     | LevelChangedMessage
-    | SimulationFrameMessage;
+    | SimulationFrameMessage
+    | RunControlMessage;
+
+export type RunControlMessage = {
+    type: "RUN_CONTROL";
+    runId: number;
+    stageIndex: number;
+    state: "TRAINING" | "PAUSED" | "READY" | "STOPPED" | "COMPLETED";
+    message: string;
+};
 
 export type EpisodeMetricsPoint =
     EpisodeMetrics & {
         episode: number;
+        stageIndex: number;
     };
 
 
@@ -61,6 +72,13 @@ export type EpisodeMetrics = {
 
     replaySize: number;
     totalSteps: number;
+    jumps?: number;
+    directionChanges?: number;
+    airborneDuration?: number;
+    idleSteps?: number;
+    pathLength?: number;
+    longestNoProgressSteps?: number;
+    rewardComponents?: Record<string, number>;
 };
 
 

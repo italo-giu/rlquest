@@ -3,6 +3,7 @@ import sys
 
 from training.config import RunConfig
 from training.runner import TrainingRunner
+from training.control import ControlChannel
 
 
 def read_start_config() -> RunConfig:
@@ -24,7 +25,8 @@ def main() -> None:
     config = read_start_config()
 
     TrainingRunner(
-        config
+        config,
+        ControlChannel()
     ).run()
 
 
